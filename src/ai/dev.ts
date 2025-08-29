@@ -1,1 +1,6 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/decode-relationship-implications.ts';
+import '@/ai/flows/analyze-message-sentiment.ts';
+import '@/ai/flows/generate-relationship-advice.ts';
