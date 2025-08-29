@@ -36,13 +36,16 @@ export default function Home() {
       <div className="w-full max-w-2xl">
         <header className="mb-8 text-center">
           <Logo />
-          <p className="mt-2 text-muted-foreground">
-            Decode your texts and improve your relationship communication.
+          <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl mt-4">
+            SheSays
+          </h1>
+          <p className="mt-4 text-lg text-muted-foreground">
+            Get relationship advice by analyzing your text messages with your partner.
           </p>
         </header>
 
         <main>
-          <Card className="p-6 mb-8 shadow-lg">
+          <Card className="p-6 mb-8 shadow-sm border">
             <DecoderForm onAnalyze={handleAnalyze} isAnalyzing={isLoading} />
           </Card>
 

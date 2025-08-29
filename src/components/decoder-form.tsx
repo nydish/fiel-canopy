@@ -94,7 +94,7 @@ export function DecoderForm({ onAnalyze, isAnalyzing }: DecoderFormProps) {
             </FormItem>
           )}
         />
-        <Button type="submit" disabled={isAnalyzing} className="w-full">
+        <Button type="submit" disabled={isAnalyzing} className="w-full" size="lg">
           {isAnalyzing ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -14,9 +14,6 @@ export function Logo() {
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
         <path d="M14.8 8.8a3.5 3.5 0 1 0-4.6 0l2.3 2.3 2.3-2.3z"></path>
       </svg>
-      <h1 className="text-4xl sm:text-5xl font-headline font-bold tracking-tight text-foreground">
-        SheSays
-      </h1>
     </div>
   );
 }

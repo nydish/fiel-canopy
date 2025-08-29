@@ -15,10 +15,12 @@ export function AnalysisResult({ data }: AnalysisResultProps) {
 
   return (
     <div className="space-y-6">
-      <Card>
+      <Card className="shadow-sm border">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <MessageSquareText className="h-6 w-6 text-primary" />
+          <CardTitle className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+              <MessageSquareText className="h-6 w-6 text-primary" />
+            </div>
             Sentiment Analysis
           </CardTitle>
         </CardHeader>
@@ -31,10 +33,12 @@ export function AnalysisResult({ data }: AnalysisResultProps) {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="shadow-sm border">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Lightbulb className="h-6 w-6 text-primary" />
+          <CardTitle className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+              <Lightbulb className="h-6 w-6 text-primary" />
+            </div>
             What It Could Mean
           </CardTitle>
         </CardHeader>
@@ -43,10 +47,12 @@ export function AnalysisResult({ data }: AnalysisResultProps) {
         </CardContent>
       </Card>
       
-      <Card>
+      <Card className="shadow-sm border">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <HeartHandshake className="h-6 w-6 text-primary" />
+          <CardTitle className="flex items-center gap-3">
+             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+              <HeartHandshake className="h-6 w-6 text-primary" />
+            </div>
             Actionable Advice
           </CardTitle>
         </CardHeader>
