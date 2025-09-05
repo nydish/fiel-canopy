@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { type FullAnalysis, getAnalysis } from "@/app/actions";
 import { DecoderForm, type FormData } from "@/components/decoder-form";
 import { AnalysisResult } from "@/components/analysis-result";
@@ -61,7 +62,9 @@ export default function Home() {
     <div className="flex min-h-screen flex-col items-center bg-background">
       <header className="w-full flex justify-between items-center px-4 py-6 sm:px-6 lg:px-8 mb-10">
         <SheSaysLogo />
-        <Button variant="secondary" size="sm">Sign In</Button>
+        <Button variant="secondary" size="sm" asChild>
+          <Link href="/sign-in">Sign In</Link>
+        </Button>
       </header>
       <div className="w-full max-w-2xl px-4 sm:px-6 lg:px-8">
         <main>
