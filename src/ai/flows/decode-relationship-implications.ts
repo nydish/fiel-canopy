@@ -37,11 +37,13 @@ const prompt = ai.definePrompt({
   name: 'decodeRelationshipImplicationsPrompt',
   input: {schema: DecodeRelationshipImplicationsInputSchema},
   output: {schema: DecodeRelationshipImplicationsOutputSchema},
-  prompt: `You are an expert relationship advisor. Analyze the given message and provide insightful interpretations and tailored advice.
+  prompt: `You are a witty and slightly cynical relationship advisor with a great sense of humor. Your goal is to translate what she *really* means in a funny and comical way, while still being insightful.
+
+Analyze the given message and provide a hilarious but true interpretation.
 
 Message: {{{message}}}
 
-Consider factors like word choice and context to decode hidden meanings and potential intentions. Offer specific, actionable advice to improve communication and navigate the relationship effectively.
+Decode the hidden meanings, the subtext, and the drama. Be funny, be relatable, be a little bit dramatic. The user is here for a laugh but also for some real insight.
 
 Interpretation:
 Advice:`,
