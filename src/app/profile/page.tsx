@@ -1,9 +1,16 @@
 
+"use client";
+
+import { useState, type ChangeEvent } from "react";
+import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Edit, LogOut, MessageSquarePlus, User } from "lucide-react";
-import Link from "next/link";
 
 function SheSaysLogo() {
   return (
@@ -28,35 +35,76 @@ function SheSaysLogo() {
   );
 }
 
-
 export default function ProfilePage() {
-  const user = {
+  const [user, setUser] = useState({
     name: "mmmmmmm001",
     email: "mmmmmmm001@mndsign.com",
     avatarUrl: "",
     bio: "No bio yet.",
-    postsCount: 0,
+  });
+  const [postsCount, setPostsCount] = useState(0);
+  const posts: any[] = [];
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  // Temporary state for the form within the dialog
+  const [formState, setFormState] = useState({
+    name: user.name,
+    bio: user.bio,
+    avatarFile: null as File | null,
+    avatarPreview: user.avatarUrl,
+  });
+
+  const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setFormState(prev => ({
+        ...prev,
+        avatarFile: file,
+        avatarPreview: URL.createObjectURL(file),
+      }));
+    }
   };
 
-  const posts: any[] = [];
+  const handleSaveChanges = () => {
+    setUser(prev => ({
+      ...prev,
+      name: formState.name,
+      bio: formState.bio,
+      avatarUrl: formState.avatarPreview || prev.avatarUrl,
+    }));
+    setIsDialogOpen(false);
+  };
+  
+  // Reset form state when dialog opens
+  const onOpenChange = (open: boolean) => {
+    if (open) {
+      setFormState({
+        name: user.name,
+        bio: user.bio,
+        avatarFile: null,
+        avatarPreview: user.avatarUrl,
+      });
+    }
+    setIsDialogOpen(open);
+  }
 
   return (
     <div className="flex min-h-screen flex-col items-center bg-background">
-       <header className="w-full flex justify-between items-center px-4 py-6 sm:px-6 lg:px-8 mb-10">
+      <header className="w-full flex justify-between items-center px-4 py-6 sm:px-6 lg:px-8 mb-10">
         <Link href="/">
           <SheSaysLogo />
         </Link>
         <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" asChild>
-                <Link href="/profile">
-                    <User className="mr-2 h-4 w-4"/>
-                    Profile
-                </Link>
-            </Button>
-            <Button variant="secondary" size="sm">
-                <LogOut className="mr-2 h-4 w-4"/>
-                Sign Out
-            </Button>
+          <Button variant="ghost" size="sm" asChild>
+            <Link href="/profile">
+              <User className="mr-2 h-4 w-4" />
+              Profile
+            </Link>
+          </Button>
+          <Button variant="secondary" size="sm">
+            <LogOut className="mr-2 h-4 w-4" />
+            Sign Out
+          </Button>
         </div>
       </header>
 
@@ -71,32 +119,71 @@ export default function ProfilePage() {
               <h2 className="text-2xl font-bold text-primary-foreground">{user.name}</h2>
               <p className="text-muted-foreground">{user.email}</p>
               <p className="mt-2 text-sm">{user.bio}</p>
-              <p className="mt-1 text-sm text-primary">{user.postsCount} post(s)</p>
+              <p className="mt-1 text-sm text-primary">{postsCount} post(s)</p>
             </div>
-            <Button variant="outline" size="icon">
-                <Edit className="h-4 w-4" />
-                <span className="sr-only">Edit Profile</span>
-            </Button>
+            <Dialog open={isDialogOpen} onOpenChange={onOpenChange}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="icon">
+                  <Edit className="h-4 w-4" />
+                  <span className="sr-only">Edit Profile</span>
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle>Edit Profile</DialogTitle>
+                  <DialogDescription>
+                    Make changes to your profile here. Click save when you're done.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div className="flex items-center gap-4">
+                     <Avatar className="h-16 w-16">
+                      <AvatarImage src={formState.avatarPreview} />
+                      <AvatarFallback className="text-2xl">{formState.name.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                     <div className="grid w-full max-w-sm items-center gap-1.5">
+                        <Label htmlFor="picture">Avatar</Label>
+                        <Input id="picture" type="file" accept="image/*" onChange={handleAvatarChange} className="file:text-primary-foreground"/>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="name" className="text-right">
+                      Name
+                    </Label>
+                    <Input id="name" value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} className="col-span-3" />
+                  </div>
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="bio" className="text-right">
+                      Bio
+                    </Label>
+                    <Textarea id="bio" value={formState.bio} onChange={(e) => setFormState({...formState, bio: e.target.value})} className="col-span-3" />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button onClick={handleSaveChanges}>Save Changes</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </CardContent>
         </Card>
 
         <div>
-            <h2 className="text-2xl font-bold mb-4">Your Posts</h2>
-            {posts.length === 0 ? (
-                <div className="flex flex-col items-center justify-center min-h-[200px] border-2 border-dashed border-border rounded-lg p-8 text-center bg-card">
-                    <Link href="/" aria-label="Go to home page">
-                        <MessageSquarePlus className="h-12 w-12 text-muted-foreground mb-4 hover:text-primary transition-colors"/>
-                    </Link>
-                    <h3 className="text-xl font-semibold text-primary-foreground">No Posts Yet</h3>
-                    <p className="text-muted-foreground mt-2">
-                        You haven't decoded any phrases yet. Go back to the <Link href="/" className="text-primary hover:underline">home page</Link> to get started!
-                    </p>
-                </div>
-            ) : (
-                <div className="space-y-4">
-                    {/* Post mapping would go here */}
-                </div>
-            )}
+          <h2 className="text-2xl font-bold mb-4">Your Posts</h2>
+          {posts.length === 0 ? (
+            <div className="flex flex-col items-center justify-center min-h-[200px] border-2 border-dashed border-border rounded-lg p-8 text-center bg-card">
+              <Link href="/" aria-label="Go to home page">
+                <MessageSquarePlus className="h-12 w-12 text-muted-foreground mb-4 hover:text-primary transition-colors" />
+              </Link>
+              <h3 className="text-xl font-semibold text-primary-foreground">No Posts Yet</h3>
+              <p className="text-muted-foreground mt-2">
+                You haven't decoded any phrases yet. Go back to the <Link href="/" className="text-primary hover:underline">home page</Link> to get started!
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {/* Post mapping would go here */}
+            </div>
+          )}
         </div>
       </main>
     </div>
