@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -17,7 +18,7 @@ function SheSaysLogo() {
         xmlns="http://www.w3.org/2000/svg"
         width="24"
         height="24"
-        viewBox="0 0 24 24"
+        viewBox="0 0 24"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
@@ -65,11 +66,19 @@ export default function Home() {
         </header>
 
         <main>
+          <div className="text-center py-6">
+            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl text-primary-foreground">Relationship Decoder</h2>
+            <p className="mt-2 text-lg text-foreground">Enter a phrase to find out what she <i>really</i> means.</p>
+          </div>
+
           <div className="mb-4">
             <DecoderForm onAnalyze={handleAnalyze} isAnalyzing={isLoading} />
           </div>
 
-          <AdBanner />
+          <div className="my-8">
+             <AdBanner />
+          </div>
+
 
           <div className="bg-primary/20 border border-primary/40 p-4 flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
