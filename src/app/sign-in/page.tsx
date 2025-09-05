@@ -2,6 +2,7 @@
 "use client";
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -39,6 +40,15 @@ function SheSaysSignInLogo() {
 }
 
 export default function SignInPage() {
+  const router = useRouter();
+
+  const handleAuthAction = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    // In a real app, you would handle authentication here.
+    // For now, we'll just redirect to the profile page.
+    router.push('/profile');
+  };
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md bg-card border-border">
@@ -57,7 +67,7 @@ export default function SignInPage() {
               <TabsTrigger value="sign-up">Sign Up</TabsTrigger>
             </TabsList>
             <TabsContent value="sign-in">
-              <form className="space-y-6 mt-6">
+              <form className="space-y-6 mt-6" onSubmit={handleAuthAction}>
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
                   <Input id="email" type="email" placeholder="you@example.com" />
@@ -72,7 +82,7 @@ export default function SignInPage() {
               </form>
             </TabsContent>
             <TabsContent value="sign-up">
-              <form className="space-y-6 mt-6">
+              <form className="space-y-6 mt-6" onSubmit={handleAuthAction}>
                 <div className="space-y-2">
                   <Label htmlFor="new-email">Email</Label>
                   <Input id="new-email" type="email" placeholder="you@example.com" />
@@ -97,7 +107,7 @@ export default function SignInPage() {
             </div>
           </div>
 
-          <Button variant="outline" className="w-full">
+          <Button variant="outline" className="w-full" onClick={() => router.push('/profile')}>
             <GoogleIcon />
             Continue with Google
           </Button>
