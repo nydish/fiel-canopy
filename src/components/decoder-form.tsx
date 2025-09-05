@@ -59,11 +59,11 @@ export function DecoderForm({ onAnalyze, isAnalyzing }: DecoderFormProps) {
           name="message"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>The Message</FormLabel>
+              <FormLabel className="text-base font-semibold">The Message</FormLabel>
               <FormControl>
                 <Textarea
                   placeholder="Paste a text message or describe a conversation..."
-                  className="min-h-[120px] resize-y"
+                  className="min-h-[140px] resize-y rounded-lg text-base"
                   {...field}
                 />
               </FormControl>
@@ -76,10 +76,10 @@ export function DecoderForm({ onAnalyze, isAnalyzing }: DecoderFormProps) {
           name="relationshipStage"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Relationship Stage</FormLabel>
+              <FormLabel className="text-base font-semibold">Relationship Stage</FormLabel>
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger className="rounded-lg text-base">
                     <SelectValue placeholder="Select the stage of your relationship" />
                   </SelectTrigger>
                 </FormControl>
@@ -94,7 +94,7 @@ export function DecoderForm({ onAnalyze, isAnalyzing }: DecoderFormProps) {
             </FormItem>
           )}
         />
-        <Button type="submit" disabled={isAnalyzing} className="w-full" size="lg">
+        <Button type="submit" disabled={isAnalyzing} className="w-full font-bold text-lg" size="lg">
           {isAnalyzing ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />

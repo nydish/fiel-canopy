@@ -35,24 +35,23 @@ export default function Home() {
     <div className="flex min-h-screen flex-col items-center bg-background px-4 py-8 sm:px-6 lg:px-8">
       <div className="w-full max-w-2xl">
         <header className="mb-8 text-center">
-          <Logo />
-          <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl mt-4">
+          <h1 className="text-5xl font-extrabold tracking-tight text-foreground sm:text-6xl mt-4">
             SheSays
           </h1>
-          <p className="mt-4 text-lg text-muted-foreground">
-            Get relationship advice by analyzing your text messages with your partner.
+          <p className="mt-4 text-xl text-muted-foreground">
+            Decode Your Texts, Decode Your Relationship
           </p>
         </header>
 
         <main>
-          <Card className="p-6 mb-8 shadow-sm border">
+          <Card className="p-6 md:p-8 mb-8 shadow-lg rounded-xl">
             <DecoderForm onAnalyze={handleAnalyze} isAnalyzing={isLoading} />
           </Card>
 
           {isLoading && <AnalysisSkeleton />}
           
           {error && (
-            <Alert variant="destructive" className="animate-in fade-in-50">
+            <Alert variant="destructive" className="animate-in fade-in-50 rounded-xl">
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Analysis Failed</AlertTitle>
               <AlertDescription>{error}</AlertDescription>

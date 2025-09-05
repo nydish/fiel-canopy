@@ -15,7 +15,7 @@ export function AnalysisResult({ data }: AnalysisResultProps) {
 
   return (
     <div className="space-y-6">
-      <Card className="shadow-sm border">
+      <Card className="shadow-lg rounded-xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
@@ -33,7 +33,7 @@ export function AnalysisResult({ data }: AnalysisResultProps) {
         </CardContent>
       </Card>
 
-      <Card className="shadow-sm border">
+      <Card className="shadow-lg rounded-xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
@@ -47,7 +47,7 @@ export function AnalysisResult({ data }: AnalysisResultProps) {
         </CardContent>
       </Card>
       
-      <Card className="shadow-sm border">
+      <Card className="shadow-lg rounded-xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-3">
              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
