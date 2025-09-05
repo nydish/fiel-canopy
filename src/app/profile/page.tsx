@@ -1,10 +1,8 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
-import { Separator } from "@/components/ui/separator";
-import { MessageSquare, Edit, User, LogOut } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Edit, LogOut, MessageSquarePlus, User } from "lucide-react";
 import Link from "next/link";
 
 function SheSaysLogo() {
@@ -33,17 +31,14 @@ function SheSaysLogo() {
 
 export default function ProfilePage() {
   const user = {
-    name: "Alex Doe",
-    email: "alex.doe@example.com",
-    avatarUrl: "https://picsum.photos/100/100",
-    story: "Just trying to figure it all out, one text at a time. In my free time, I enjoy hiking and trying new coffee shops.",
+    name: "mmmmmmm001",
+    email: "mmmmmmm001@mndsign.com",
+    avatarUrl: "",
+    bio: "No bio yet.",
+    postsCount: 0,
   };
 
-  const posts = [
-    { id: 1, text: "She said 'I'm fine.'... what does it mean?", date: "2 days ago" },
-    { id: 2, text: "What's the subtext behind 'We need to talk.'?", date: "1 week ago" },
-    { id: 3, text: "Is 'I'll let you know' a soft no?", date: "3 weeks ago" },
-  ];
+  const posts: any[] = [];
 
   return (
     <div className="flex min-h-screen flex-col items-center bg-background">
@@ -65,64 +60,41 @@ export default function ProfilePage() {
         </div>
       </header>
 
-      <main className="w-full max-w-4xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Left Column: Profile Card */}
-          <div className="md:col-span-1">
-            <Card>
-              <CardContent className="p-6 text-center">
-                <Avatar className="h-24 w-24 mx-auto mb-4">
-                  <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="profile picture" />
-                  <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <h2 className="text-2xl font-bold text-primary-foreground">{user.name}</h2>
-                <p className="text-muted-foreground">{user.email}</p>
-                <Button variant="outline" size="sm" className="mt-4 w-full">
-                    <Edit className="mr-2 h-4 w-4" />
-                    Edit Profile
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
+      <main className="w-full max-w-4xl px-4 sm:px-6 lg:px-8 space-y-8">
+        <Card className="border-border">
+          <CardContent className="p-6 flex items-center gap-6">
+            <Avatar className="h-20 w-20">
+              <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="profile picture" />
+              <AvatarFallback className="text-3xl">{user.name.charAt(0).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div className="flex-1">
+              <h2 className="text-2xl font-bold text-primary-foreground">{user.name}</h2>
+              <p className="text-muted-foreground">{user.email}</p>
+              <p className="mt-2 text-sm">{user.bio}</p>
+              <p className="mt-1 text-sm text-primary">{user.postsCount} post(s)</p>
+            </div>
+            <Button variant="outline" size="icon">
+                <Edit className="h-4 w-4" />
+                <span className="sr-only">Edit Profile</span>
+            </Button>
+          </CardContent>
+        </Card>
 
-          {/* Right Column: Story and Posts */}
-          <div className="md:col-span-2 space-y-8">
-            <Card>
-              <CardHeader>
-                <CardTitle>About Me</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Textarea
-                  defaultValue={user.story}
-                  placeholder="Tell us your story..."
-                  className="min-h-[120px] bg-card"
-                />
-                 <Button className="mt-4">Save Story</Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>My Analyses</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-6">
-                    {posts.map((post, index) => (
-                        <div key={post.id}>
-                            <div className="flex items-start gap-4">
-                                <MessageSquare className="h-6 w-6 text-primary mt-1 shrink-0" />
-                                <div className="flex-1">
-                                    <p className="text-foreground italic">"{post.text}"</p>
-                                    <p className="text-xs text-muted-foreground mt-2">{post.date}</p>
-                                </div>
-                            </div>
-                            {index < posts.length - 1 && <Separator className="mt-6" />}
-                        </div>
-                    ))}
+        <div>
+            <h2 className="text-2xl font-bold mb-4">Your Posts</h2>
+            {posts.length === 0 ? (
+                <div className="flex flex-col items-center justify-center min-h-[200px] border-2 border-dashed border-border rounded-lg p-8 text-center bg-card">
+                    <MessageSquarePlus className="h-12 w-12 text-muted-foreground mb-4"/>
+                    <h3 className="text-xl font-semibold text-primary-foreground">No Posts Yet</h3>
+                    <p className="text-muted-foreground mt-2">
+                        You haven't decoded any phrases yet. Go back to the <Link href="/" className="text-primary hover:underline">home page</Link> to get started!
+                    </p>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
+            ) : (
+                <div className="space-y-4">
+                    {/* Post mapping would go here */}
+                </div>
+            )}
         </div>
       </main>
     </div>
