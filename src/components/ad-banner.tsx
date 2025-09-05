@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 
 export function AdBanner() {
   useEffect(() => {
+    // This is still here to ensure AdSense script initializes,
+    // but the actual ad unit is replaced by a placeholder for now.
     try {
       // @ts-ignore
       (window.adsbygoogle = window.adsbygoogle || []).push({});
@@ -14,14 +16,10 @@ export function AdBanner() {
 
   return (
     <div className="my-8 flex justify-center">
-      <ins
-        className="adsbygoogle"
-        style={{ display: 'block' }}
-        data-ad-client="ca-pub-4850126536774274"
-        data-ad-slot="YOUR_AD_SLOT_ID" // TODO: Replace with your ad slot ID
-        data-ad-format="auto"
-        data-full-width-responsive="true"
-      ></ins>
+      {/* AdSense ad unit placeholder */}
+      <div className="flex h-[100px] w-full max-w-[728px] items-center justify-center rounded-lg bg-secondary text-sm text-muted-foreground">
+        <p>Advertisement Placeholder</p>
+      </div>
     </div>
   );
 }
