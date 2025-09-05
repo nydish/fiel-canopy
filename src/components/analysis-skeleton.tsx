@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function AnalysisSkeleton() {
   return (
-    <div className="space-y-6 animate-pulse bg-card border border-border rounded-lg p-6">
+    <div className="space-y-6 animate-pulse bg-card border border-border rounded-md p-6">
       <div className="flex items-start gap-4 mb-6">
         <Skeleton className="w-10 h-10 rounded-full" />
         <div className="flex-1 space-y-2">
@@ -22,7 +22,7 @@ export function AnalysisSkeleton() {
 
        <div className="mt-6 space-y-3">
         <Skeleton className="h-6 w-1/4" />
-        <div className="bg-secondary p-4 rounded-lg">
+        <div className="bg-secondary p-4 rounded-md">
           <div className="space-y-2">
              <Skeleton className="h-4 w-full" />
              <Skeleton className="h-4 w-3/4" />

@@ -58,7 +58,7 @@ export default function Home() {
 
   return (
     <div className="flex min-h-screen flex-col items-center bg-background px-4 py-6 sm:px-6 lg:px-8">
-      <div className="w-full max-w-2xl">
+      <div className="w-full max-w-3xl">
         <header className="flex justify-between items-center mb-10">
           <SheSaysLogo />
           <Button variant="secondary" size="sm">Sign In</Button>
@@ -74,13 +74,13 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="bg-card p-2 rounded-lg mb-4">
+          <div className="bg-card p-2 rounded-md mb-4">
             <DecoderForm onAnalyze={handleAnalyze} isAnalyzing={isLoading} />
           </div>
 
           <AdBanner />
 
-          <div className="bg-primary/20 border border-primary/40 rounded-lg p-4 flex items-center justify-between mb-8">
+          <div className="bg-primary/20 border border-primary/40 rounded-md p-4 flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
               <Zap className="h-6 w-6 text-primary" />
               <div>
@@ -94,7 +94,7 @@ export default function Home() {
           {isLoading && <AnalysisSkeleton />}
           
           {error && (
-            <Alert variant="destructive" className="animate-in fade-in-50 rounded-lg">
+            <Alert variant="destructive" className="animate-in fade-in-50 rounded-md">
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Analysis Failed</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
@@ -102,7 +102,7 @@ export default function Home() {
           )}
 
           {analysis && (
-            <div className="animate-in fade-in-50 bg-card border border-border rounded-lg p-6">
+            <div className="animate-in fade-in-50 bg-card border border-border rounded-md p-6">
               <div className="flex items-start gap-4 mb-6">
                  <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center font-bold text-lg text-secondary-foreground">
                     A
@@ -123,7 +123,7 @@ export default function Home() {
                   <BrainCircuit className="h-5 w-5 text-primary" />
                   Try Saying This...
                 </h3>
-                <div className="bg-secondary p-4 rounded-lg flex items-start justify-between gap-4">
+                <div className="bg-secondary p-4 rounded-md flex items-start justify-between gap-4">
                    <p className="text-muted-foreground flex-1">{analysis.advice.advice}</p>
                    <div className="flex flex-col gap-1 shrink-0">
                       <Button variant="ghost" size="icon" className="h-8 w-8">
