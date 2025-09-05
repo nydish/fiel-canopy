@@ -4,21 +4,31 @@ import { useState } from "react";
 import { type FullAnalysis, getAnalysis } from "@/app/actions";
 import { DecoderForm, type FormData } from "@/components/decoder-form";
 import { AnalysisResult } from "@/components/analysis-result";
-import { Logo } from "@/components/logo";
 import { AnalysisSkeleton } from "@/components/analysis-skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { AlertCircle, Zap, Share2, Copy, Sparkles, MessageSquare, BrainCircuit } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+function SheSaysLogo() {
+  return (
+    <div className="flex items-center gap-2">
+      <Sparkles className="h-6 w-6 text-primary" />
+      <span className="text-xl font-bold">SheSays</span>
+    </div>
+  );
+}
 
 export default function Home() {
   const [analysis, setAnalysis] = useState<FullAnalysis | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
 
   const handleAnalyze = async (data: FormData) => {
     setIsLoading(true);
     setAnalysis(null);
     setError(null);
+    setMessage(data.message);
 
     try {
       const result = await getAnalysis(data);
@@ -32,26 +42,42 @@ export default function Home() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center bg-background px-4 py-8 sm:px-6 lg:px-8">
+    <div className="flex min-h-screen flex-col items-center bg-background px-4 py-6 sm:px-6 lg:px-8">
       <div className="w-full max-w-2xl">
-        <header className="mb-8 text-center">
-          <h1 className="text-5xl font-extrabold tracking-tight text-foreground sm:text-6xl mt-4">
-            SheSays
-          </h1>
-          <p className="mt-4 text-xl text-muted-foreground">
-            Decode Your Texts, Decode Your Relationship
-          </p>
+        <header className="flex justify-between items-center mb-10">
+          <SheSaysLogo />
+          <Button variant="secondary" size="sm">Sign In</Button>
         </header>
 
         <main>
-          <Card className="p-6 md:p-8 mb-8 shadow-lg rounded-xl">
+          <div className="text-center mb-8">
+            <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+              Relationship Decoder
+            </h1>
+            <p className="mt-3 text-lg text-muted-foreground">
+              Enter a phrase to find out what she <span className="italic">really</span> means.
+            </p>
+          </div>
+
+          <div className="bg-card p-2 rounded-lg mb-4">
             <DecoderForm onAnalyze={handleAnalyze} isAnalyzing={isLoading} />
-          </Card>
+          </div>
+
+          <div className="bg-primary/20 border border-primary/40 rounded-lg p-4 flex items-center justify-between mb-8">
+            <div className="flex items-center gap-3">
+              <Zap className="h-6 w-6 text-primary" />
+              <div>
+                <h3 className="font-bold text-white">Go Ad-Free!</h3>
+                <p className="text-sm text-muted-foreground">Unlock a premium, uninterrupted experience.</p>
+              </div>
+            </div>
+            <Button className="bg-slate-600 hover:bg-slate-700 text-white">Upgrade Now</Button>
+          </div>
 
           {isLoading && <AnalysisSkeleton />}
           
           {error && (
-            <Alert variant="destructive" className="animate-in fade-in-50 rounded-xl">
+            <Alert variant="destructive" className="animate-in fade-in-50 rounded-lg">
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Analysis Failed</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
@@ -59,14 +85,42 @@ export default function Home() {
           )}
 
           {analysis && (
-            <div className="animate-in fade-in-50">
+            <div className="animate-in fade-in-50 bg-card border border-border rounded-lg p-6">
+              <div className="flex items-start gap-4 mb-6">
+                 <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center font-bold text-lg text-secondary-foreground">
+                    A
+                  </div>
+                <div>
+                  <p className="font-bold">Anonymous</p>
+                  <div className="flex items-start gap-2 mt-2 text-muted-foreground">
+                    <MessageSquare className="h-5 w-5 mt-0.5 shrink-0" />
+                    <p className="italic">"{message}"</p>
+                  </div>
+                </div>
+              </div>
+              
               <AnalysisResult data={analysis} />
+
+              <div className="mt-6">
+                <h3 className="flex items-center gap-2 font-semibold text-lg mb-3">
+                  <BrainCircuit className="h-5 w-5 text-primary" />
+                  Try Saying This...
+                </h3>
+                <div className="bg-secondary p-4 rounded-lg relative">
+                   <p className="text-muted-foreground">{analysis.advice.advice}</p>
+                   <div className="absolute top-3 right-3 flex gap-2">
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Share2 className="h-4 w-4" />
+                      </Button>
+                   </div>
+                </div>
+              </div>
             </div>
           )}
         </main>
-        <footer className="mt-12 text-center text-sm text-muted-foreground">
-          <p>SheSays &copy; {new Date().getFullYear()}. For entertainment purposes only.</p>
-        </footer>
       </div>
     </div>
   );

@@ -1,17 +1,17 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
-import { Manrope } from 'next/font/google'
+import { Inter } from 'next/font/google'
 
 export const metadata: Metadata = {
   title: 'SheSays: Relationship Decoder',
   description: 'AI-powered insights to decode your text messages and improve communication.',
 };
 
-const manrope = Manrope({
+const inter = Inter({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-manrope',
+  variable: '--font-inter',
 })
 
 export default function RootLayout({
@@ -20,8 +20,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${manrope.variable}`}>
-      <body className="font-body antialiased">
+    <html lang="en" className={`${inter.variable} dark`}>
+      <body className="font-sans antialiased">
         {children}
         <Toaster />
       </body>
