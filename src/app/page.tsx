@@ -8,6 +8,7 @@ import { AnalysisSkeleton } from "@/components/analysis-skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, Zap, Share2, Copy, MessageSquare, BrainCircuit } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AdBanner } from "@/components/ad-banner";
 
 function SheSaysLogo() {
   return (
@@ -76,6 +77,8 @@ export default function Home() {
           <div className="bg-card p-2 rounded-lg mb-4">
             <DecoderForm onAnalyze={handleAnalyze} isAnalyzing={isLoading} />
           </div>
+
+          <AdBanner />
 
           <div className="bg-primary/20 border border-primary/40 rounded-lg p-4 flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
