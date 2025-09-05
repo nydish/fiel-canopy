@@ -122,7 +122,7 @@ export default function Home() {
                 </h3>
                 <div className="bg-secondary p-4 rounded-lg flex items-start justify-between gap-4">
                    <p className="text-muted-foreground flex-1">{analysis.advice.advice}</p>
-                   <div className="flex gap-1 shrink-0">
+                   <div className="flex flex-col gap-1 shrink-0">
                       <Button variant="ghost" size="icon" className="h-8 w-8">
                         <Copy className="h-4 w-4" />
                       </Button>
