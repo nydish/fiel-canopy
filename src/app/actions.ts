@@ -1,7 +1,7 @@
 'use server';
 
 import { analyzeMessageSentiment, type AnalyzeMessageSentimentInput, type AnalyzeMessageSentimentOutput } from '@/ai/flows/analyze-message-sentiment';
-import { decodeRelationshipImplications, type DecodeRelationshipImplicationsOutput } from '@/ai/flows/decode-relationship-implications';
+import { decodeRelationshipImplications, type DecodeRelationshipImplicationsOutput, type DecodeRelationshipImplicationsInput } from '@/ai/flows/decode-relationship-implications';
 import { generateRelationshipAdvice, type GenerateRelationshipAdviceOutput } from '@/ai/flows/generate-relationship-advice';
 
 export type FullAnalysis = {
@@ -10,7 +10,7 @@ export type FullAnalysis = {
     advice: GenerateRelationshipAdviceOutput;
 };
 
-export async function getAnalysis(input: AnalyzeMessageSentimentInput): Promise<FullAnalysis> {
+export async function getAnalysis(input: DecodeRelationshipImplicationsInput): Promise<FullAnalysis> {
     try {
         const [sentimentResult, implicationsResult] = await Promise.all([
             analyzeMessageSentiment(input),
@@ -19,7 +19,6 @@ export async function getAnalysis(input: AnalyzeMessageSentimentInput): Promise<
 
         const adviceResult = await generateRelationshipAdvice({
             message: input.message,
-            relationshipStage: input.relationshipStage,
             interpretation: `${sentimentResult.interpretation} ${implicationsResult.interpretation}`
         });
 

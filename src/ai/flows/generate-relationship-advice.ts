@@ -13,17 +13,12 @@ import {z} from 'genkit';
 
 const GenerateRelationshipAdviceInputSchema = z.object({
   message: z.string().describe('The message to analyze.'),
-  relationshipStage: z
-    .string()
-    .describe(
-      'The current stage of the relationship (e.g., Just Met, Dating, Serious, Complicated).' /* EnumType: ['Just Met', 'Dating', 'Serious', 'Complicated']*/
-    ),
   interpretation: z.string().describe('The interpretation of the message.'),
 });
 export type GenerateRelationshipAdviceInput = z.infer<typeof GenerateRelationshipAdviceInputSchema>;
 
 const GenerateRelationshipAdviceOutputSchema = z.object({
-  advice: z.string().describe('Tailored advice based on the interpretation and relationship stage.'),
+  advice: z.string().describe('Tailored advice based on the interpretation.'),
 });
 export type GenerateRelationshipAdviceOutput = z.infer<typeof GenerateRelationshipAdviceOutputSchema>;
 
@@ -37,10 +32,9 @@ const prompt = ai.definePrompt({
   name: 'generateRelationshipAdvicePrompt',
   input: {schema: GenerateRelationshipAdviceInputSchema},
   output: {schema: GenerateRelationshipAdviceOutputSchema},
-  prompt: `You are a relationship expert. Based on the interpretation of the message and the current stage of the relationship, provide tailored advice to improve communication.
+  prompt: `You are a relationship expert. Based on the interpretation of the message, provide tailored advice to improve communication.
 
 Message: {{{message}}}
-Relationship Stage: {{{relationshipStage}}}
 Interpretation: {{{interpretation}}}
 
 Advice:`, /* Add a safety settings for harmful content */

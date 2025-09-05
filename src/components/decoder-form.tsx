@@ -23,7 +23,6 @@ const formSchema = z.object({
   }).max(500, {
     message: "Message cannot be longer than 500 characters."
   }),
-  relationshipStage: z.enum(['Just Met', 'Dating', 'Serious', 'Complicated']).default('Dating'),
 });
 
 export type FormData = z.infer<typeof formSchema>;
@@ -40,7 +39,6 @@ export function DecoderForm({ onAnalyze, isAnalyzing }: DecoderFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: {
       message: "",
-      relationshipStage: "Dating",
     },
   });
 

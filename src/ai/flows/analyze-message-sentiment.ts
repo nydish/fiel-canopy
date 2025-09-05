@@ -16,13 +16,6 @@ const AnalyzeMessageSentimentInputSchema = z.object({
   message: z
     .string()
     .describe('The message to analyze for sentiment.'),
-  relationshipStage: z.enum([
-    'Just Met',
-    'Dating',
-    'Serious',
-    'Complicated',
-  ])
-  .describe('The current stage of the relationship.'),
 });
 
 export type AnalyzeMessageSentimentInput = z.infer<typeof AnalyzeMessageSentimentInputSchema>;
@@ -30,8 +23,8 @@ export type AnalyzeMessageSentimentInput = z.infer<typeof AnalyzeMessageSentimen
 const AnalyzeMessageSentimentOutputSchema = z.object({
   sentimentScore: z.number().describe('A numerical score representing the sentiment of the message. Higher values indicate more positive sentiment.'),
   sentimentLabel: z.string().describe('A descriptive label for the sentiment (e.g., positive, negative, neutral).'),
-  interpretation: z.string().describe('An insightful interpretation of the message sentiment based on the relationship stage.'),
-  advice: z.string().describe('Tailored advice based on the sentiment and relationship stage to improve communication.'),
+  interpretation: z.string().describe('An insightful interpretation of the message sentiment.'),
+  advice: z.string().describe('Tailored advice based on the sentiment to improve communication.'),
 });
 
 export type AnalyzeMessageSentimentOutput = z.infer<typeof AnalyzeMessageSentimentOutputSchema>;
@@ -46,12 +39,11 @@ const prompt = ai.definePrompt({
   output: {schema: AnalyzeMessageSentimentOutputSchema},
   prompt: `You are a relationship expert analyzing text messages for sentiment.
 
-Analyze the following message and provide a sentiment score, label, interpretation, and advice based on the current relationship stage.
+Analyze the following message and provide a sentiment score, label, interpretation, and advice.
 
 Message: {{{message}}}
-Relationship Stage: {{{relationshipStage}}}
 
-Consider factors like word choice, context, and the relationship stage to provide insightful interpretations and tailored advice.
+Consider factors like word choice and context to provide insightful interpretations and tailored advice.
 
 Output in JSON format. Sentiment scores should be from -1 to 1, label should be "positive", "negative", or "neutral". Interpretation should describe the message's hidden meanings, potential intentions, and possible outcomes.
 Advice should be brief and specific suggestions on how to improve communication.`,config: {
