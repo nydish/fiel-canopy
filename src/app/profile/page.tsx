@@ -60,7 +60,7 @@ export default function ProfilePage() {
         </div>
       </header>
 
-      <main className="w-full max-w-4xl px-4 sm:px-6 lg:px-8 space-y-8">
+      <main className="w-full max-w-2xl px-4 sm:px-6 lg:px-8 space-y-8">
         <Card className="border-border">
           <CardContent className="p-6 flex items-center gap-6">
             <Avatar className="h-20 w-20">
