@@ -84,7 +84,9 @@ export default function ProfilePage() {
             <h2 className="text-2xl font-bold mb-4">Your Posts</h2>
             {posts.length === 0 ? (
                 <div className="flex flex-col items-center justify-center min-h-[200px] border-2 border-dashed border-border rounded-lg p-8 text-center bg-card">
-                    <MessageSquarePlus className="h-12 w-12 text-muted-foreground mb-4"/>
+                    <Link href="/" aria-label="Go to home page">
+                        <MessageSquarePlus className="h-12 w-12 text-muted-foreground mb-4 hover:text-primary transition-colors"/>
+                    </Link>
                     <h3 className="text-xl font-semibold text-primary-foreground">No Posts Yet</h3>
                     <p className="text-muted-foreground mt-2">
                         You haven't decoded any phrases yet. Go back to the <Link href="/" className="text-primary hover:underline">home page</Link> to get started!
