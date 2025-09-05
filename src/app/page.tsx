@@ -120,9 +120,9 @@ export default function Home() {
                   <BrainCircuit className="h-5 w-5 text-primary" />
                   Try Saying This...
                 </h3>
-                <div className="bg-secondary p-4 rounded-lg relative">
-                   <p className="text-muted-foreground">{analysis.advice.advice}</p>
-                   <div className="absolute top-3 right-3 flex gap-2">
+                <div className="bg-secondary p-4 rounded-lg flex items-start justify-between gap-4">
+                   <p className="text-muted-foreground flex-1">{analysis.advice.advice}</p>
+                   <div className="flex gap-1 shrink-0">
                       <Button variant="ghost" size="icon" className="h-8 w-8">
                         <Copy className="h-4 w-4" />
                       </Button>
