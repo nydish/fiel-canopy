@@ -94,7 +94,7 @@ export function DecoderForm({ onAnalyze, isAnalyzing }: DecoderFormProps) {
           render={({ field }) => (
             <FormItem>
               <FormControl>
-                <div className="relative">
+                <div className="relative bg-card p-2 rounded-md">
                   <Textarea
                     placeholder="She said 'I'm fine.'... what does it mean? Or, use the mic to record."
                     className="bg-card border-0 resize-none min-h-[60px] pr-12 focus-visible:ring-0 focus-visible:ring-offset-0"

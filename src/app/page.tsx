@@ -58,23 +58,14 @@ export default function Home() {
 
   return (
     <div className="flex min-h-screen flex-col items-center bg-background px-4 py-6 sm:px-6 lg:px-8">
-      <div className="w-full max-w-3xl">
+      <div className="w-full max-w-2xl">
         <header className="flex justify-between items-center mb-10">
           <SheSaysLogo />
           <Button variant="secondary" size="sm">Sign In</Button>
         </header>
 
         <main>
-          <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-              Relationship Decoder
-            </h1>
-            <p className="mt-3 text-lg text-muted-foreground">
-              Enter a phrase to find out what she <span className="italic">really</span> means.
-            </p>
-          </div>
-
-          <div className="bg-card p-2 rounded-md mb-4">
+          <div className="mb-4">
             <DecoderForm onAnalyze={handleAnalyze} isAnalyzing={isLoading} />
           </div>
 
