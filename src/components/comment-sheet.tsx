@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState } from "react";
@@ -18,6 +19,7 @@ interface CommentSheetProps {
     onOpenChange: (isOpen: boolean) => void;
     postId: string;
     postOwnerId: string;
+    originalPost: any;
 }
 
 function CommentSkeleton() {
@@ -36,7 +38,7 @@ function CommentSkeleton() {
     )
 }
 
-export function CommentSheet({ isOpen, onOpenChange, postId }: CommentSheetProps) {
+export function CommentSheet({ isOpen, onOpenChange, postId, originalPost }: CommentSheetProps) {
     const { user } = useUser();
     const firestore = useFirestore();
     const { toast } = useToast();
@@ -49,26 +51,25 @@ export function CommentSheet({ isOpen, onOpenChange, postId }: CommentSheetProps
     }, [firestore, postId]);
     const { data: comments, isLoading: commentsLoading } = useCollection(commentsQuery);
     
-    const postRef = useMemoFirebase(() => {
-        if (!firestore || !postId) return null;
-        return doc(firestore, "posts", postId);
-    }, [firestore, postId]);
-
     const handlePostComment = async () => {
-        if (!user || !firestore || !postRef) return;
+        if (!user || !firestore || !postId) return;
         if (!commentText.trim()) return;
 
         setIsSubmitting(true);
-        const commentsColRef = collection(firestore, `posts/${postId}/comments`);
 
-        const newComment = {
+        const postRef = doc(firestore, "posts", postId);
+        const commentsColRef = collection(firestore, `posts/${postId}/comments`);
+        const userCommentsColRef = collection(firestore, `users/${user.uid}/comments`);
+
+        const newCommentData = {
             userId: user.uid,
             username: user.displayName || "Anonymous",
             avatarUrl: user.photoURL || "",
             text: commentText,
             createdAt: serverTimestamp(),
+            postId: postId,
         };
-
+        
         try {
             await runTransaction(firestore, async (transaction) => {
                 const postDoc = await transaction.get(postRef);
@@ -78,11 +79,18 @@ export function CommentSheet({ isOpen, onOpenChange, postId }: CommentSheetProps
 
                 const newCommentCount = (postDoc.data().commentCount || 0) + 1;
 
-                // Add the new comment
-                const newCommentRef = doc(commentsColRef); // Create a reference with a new ID
-                transaction.set(newCommentRef, newComment);
+                // 1. Add the new comment to the post's subcollection
+                const newCommentRef = doc(commentsColRef); // Auto-generate ID
+                transaction.set(newCommentRef, newCommentData);
+                
+                // 2. Add a reference to the comment in the user's own comment collection
+                const userCommentRef = doc(userCommentsColRef, newCommentRef.id);
+                transaction.set(userCommentRef, {
+                    ...newCommentData,
+                    postMessageText: originalPost.messageText, // denormalize for easy display
+                });
 
-                // Update the comment count on the post
+                // 3. Update the comment count on the post
                 transaction.update(postRef, { commentCount: newCommentCount });
             });
 

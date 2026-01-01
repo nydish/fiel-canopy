@@ -5,7 +5,7 @@ import { MessageSquare, BrainCircuit, Copy, Share2, Heart } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
-import { doc, writeBatch, serverTimestamp, runTransaction } from "firebase/firestore";
+import { doc, runTransaction, serverTimestamp, writeBatch } from "firebase/firestore";
 import { useState } from "react";
 import { CommentSheet } from "@/components/comment-sheet";
 import { useToast } from "@/hooks/use-toast";
@@ -42,6 +42,7 @@ export function PostCard({ post }: { post: any }) {
 
         const postRef = doc(firestore, "posts", post.id);
         const userLikeRef = doc(firestore, `posts/${post.id}/likes`, user.uid);
+        const userLikedPostRef = doc(firestore, `users/${user.uid}/likedPosts`, post.id);
 
         try {
             await runTransaction(firestore, async (transaction) => {
@@ -55,13 +56,17 @@ export function PostCard({ post }: { post: any }) {
                 if (hasLiked) {
                     // Unlike
                     transaction.delete(userLikeRef);
+                    transaction.delete(userLikedPostRef); // Remove from user's liked posts
                     transaction.update(postRef, { likeCount: Math.max(0, currentLikeCount - 1) });
                 } else {
                     // Like
                     transaction.set(userLikeRef, { 
                         userId: user.uid,
+                        postId: post.id,
                         createdAt: serverTimestamp()
                     });
+                     // Add to user's liked posts
+                    transaction.set(userLikedPostRef, { ...post, likedAt: serverTimestamp() });
                     transaction.update(postRef, { likeCount: currentLikeCount + 1 });
                 }
             });
@@ -162,6 +167,7 @@ export function PostCard({ post }: { post: any }) {
                     onOpenChange={setIsCommentSheetOpen}
                     postId={post.id}
                     postOwnerId={post.userId}
+                    originalPost={post}
                 />
             )}
         </>

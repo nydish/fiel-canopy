@@ -40,12 +40,12 @@
           "format": "date-time"
         },
         "likeCount": {
-            "type": "number",
-            "description": "The number of likes the post has received."
+          "type": "number",
+          "description": "The number of likes the post has received."
         },
         "commentCount": {
-            "type": "number",
-            "description": "The number of comments the post has received."
+          "type": "number",
+          "description": "The number of comments the post has received."
         }
       },
       "required": [
@@ -83,12 +83,12 @@
           "format": "date-time"
         },
         "avatarUrl": {
-            "type": "string",
-            "description": "URL of the user's profile picture."
+          "type": "string",
+          "description": "URL of the user's profile picture."
         },
         "bio": {
-            "type": "string",
-            "description": "A short bio about the user."
+          "type": "string",
+          "description": "A short bio about the user."
         }
       },
       "required": [
@@ -103,25 +103,71 @@
       "type": "object",
       "description": "Represents a user's like on a post.",
       "properties": {
-        "userId": { "type": "string", "description": "The ID of the user who liked the post." },
-        "postId": { "type": "string", "description": "The ID of the post that was liked." },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user who liked the post."
+        },
+        "postId": {
+          "type": "string",
+          "description": "The ID of the post that was liked."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["userId", "postId", "createdAt"]
+      "required": [
+        "userId",
+        "postId",
+        "createdAt"
+      ]
     },
     "Comment": {
-        "title": "Comment",
-        "type": "object",
-        "description": "Represents a comment on a post.",
-        "properties": {
-            "userId": { "type": "string" },
-            "postId": { "type": "string" },
-            "text": { "type": "string" },
-            "createdAt": { "type": "string", "format": "date-time" },
-            "username": { "type": "string" },
-            "avatarUrl": { "type": "string" }
+      "title": "Comment",
+      "type": "object",
+      "description": "Represents a comment on a post.",
+      "properties": {
+        "userId": {
+          "type": "string"
         },
-        "required": ["userId", "postId", "text", "createdAt", "username"]
+        "postId": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "username": {
+          "type": "string"
+        },
+        "avatarUrl": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "postId",
+        "text",
+        "createdAt",
+        "username"
+      ]
+    },
+    "UserComment": {
+      "title": "UserComment",
+      "type": "object",
+      "description": "A reference to a comment made by a user.",
+      "properties": {
+        "userId": { "type": "string" },
+        "postId": { "type": "string" },
+        "commentId": { "type": "string" },
+        "text": { "type": "string" },
+        "postMessageText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "postId", "commentId", "text", "createdAt"]
     }
   },
   "auth": {
@@ -157,16 +203,20 @@
         "path": "/posts/{postId}/likes/{likeId}",
         "definition": {
           "entityName": "Like",
-          "schema": { "$ref": "#/backend/entities/Like" },
+          "schema": {
+            "$ref": "#/backend/entities/Like"
+          },
           "description": "Subcollection to store likes for a post."
         }
       },
       {
         "path": "/posts/{postId}/comments/{commentId}",
         "definition": {
-            "entityName": "Comment",
-            "schema": { "$ref": "#/backend/entities/Comment" },
-            "description": "Subcollection to store comments for a post."
+          "entityName": "Comment",
+          "schema": {
+            "$ref": "#/backend/entities/Comment"
+          },
+          "description": "Subcollection to store comments for a post."
         }
       },
       {
@@ -179,7 +229,7 @@
           "description": "A subcollection containing copies of posts created by the user."
         }
       },
-       {
+      {
         "path": "/users/{userId}/likedPosts/{postId}",
         "definition": {
           "entityName": "UserMessage",
@@ -187,6 +237,16 @@
             "$ref": "#/backend/entities/UserMessage"
           },
           "description": "A subcollection containing posts liked by the user."
+        }
+      },
+      {
+        "path": "/users/{userId}/comments/{commentId}",
+        "definition": {
+          "entityName": "UserComment",
+          "schema": {
+            "$ref": "#/backend/entities/UserComment"
+          },
+          "description": "A subcollection containing references to comments made by the user."
         }
       }
     ]

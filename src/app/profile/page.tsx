@@ -5,13 +5,13 @@ import { useState, type ChangeEvent, useEffect } from "react";
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Edit, LogOut, MessageSquarePlus, User } from "lucide-react";
+import { Edit, LogOut, MessageSquarePlus, User, Heart, MessageSquare } from "lucide-react";
 import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth, useDoc } from "@/firebase";
 import { collection, doc, updateDoc, query, orderBy } from "firebase/firestore";
 import { updateProfile, signOut } from "firebase/auth";
@@ -19,6 +19,8 @@ import { PostCard } from "@/components/post-card";
 import { AnalysisSkeleton } from "@/components/analysis-skeleton";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { formatDistanceToNow } from "date-fns";
 
 
 function SheSaysLogo() {
@@ -44,6 +46,40 @@ function SheSaysLogo() {
   );
 }
 
+function NoPostsMessage() {
+    return (
+        <div className="flex flex-col items-center justify-center min-h-[200px] border-2 border-dashed border-border rounded-lg p-8 text-center bg-card">
+            <Link href="/" aria-label="Go to home page">
+            <MessageSquarePlus className="h-12 w-12 text-muted-foreground mb-4 hover:text-primary transition-colors" />
+            </Link>
+            <h3 className="text-xl font-semibold text-primary-foreground">No Posts Yet</h3>
+            <p className="text-muted-foreground mt-2">
+            You haven't decoded any phrases yet. Go back to the <Link href="/" className="text-primary hover:underline">home page</Link> to get started!
+            </p>
+        </div>
+    )
+}
+
+function CommentCard({ comment }: { comment: any }) {
+    return (
+        <Card>
+            <CardHeader>
+                <CardDescription>
+                    Commented on a post about "{comment.postMessageText}"
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <blockquote className="border-l-2 pl-4 italic">
+                    {comment.text}
+                </blockquote>
+                <p className="text-xs text-muted-foreground mt-3">
+                    {comment.createdAt ? formatDistanceToNow(comment.createdAt.toDate(), { addSuffix: true }) : 'just now'}
+                </p>
+            </CardContent>
+        </Card>
+    )
+}
+
 export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
@@ -53,12 +89,25 @@ export default function ProfilePage() {
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  // User's posts
+  // Queries for user's data
   const userPostsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(collection(firestore, `users/${user.uid}/posts`), orderBy('analysisTimestamp', 'desc'));
   }, [firestore, user]);
+
+  const likedPostsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, `users/${user.uid}/likedPosts`), orderBy('likedAt', 'desc'));
+  }, [firestore, user]);
+
+  const userCommentsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, `users/${user.uid}/comments`), orderBy('createdAt', 'desc'));
+  }, [firestore, user]);
+
   const { data: posts, isLoading: postsLoading } = useCollection(userPostsQuery);
+  const { data: likedPosts, isLoading: likedPostsLoading } = useCollection(likedPostsQuery);
+  const { data: comments, isLoading: commentsLoading } = useCollection(userCommentsQuery);
 
   // User's profile data from 'users' collection
    const userProfileRef = useMemoFirebase(() => {
@@ -66,7 +115,7 @@ export default function ProfilePage() {
     return doc(firestore, "users", user.uid);
   }, [firestore, user]);
   const { data: userProfile } = useDoc(userProfileRef);
-
+  
   const [formState, setFormState] = useState({
     displayName: "",
     bio: "",
@@ -272,32 +321,55 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
 
-        <div>
-          <h2 className="text-2xl font-bold mb-4">Your Posts</h2>
-           {postsLoading && (
-              <div className="space-y-4">
-                  <AnalysisSkeleton />
-                  <AnalysisSkeleton />
-              </div>
-            )}
-          {!postsLoading && posts && posts.length === 0 ? (
-            <div className="flex flex-col items-center justify-center min-h-[200px] border-2 border-dashed border-border rounded-lg p-8 text-center bg-card">
-              <Link href="/" aria-label="Go to home page">
-                <MessageSquarePlus className="h-12 w-12 text-muted-foreground mb-4 hover:text-primary transition-colors" />
-              </Link>
-              <h3 className="text-xl font-semibold text-primary-foreground">No Posts Yet</h3>
-              <p className="text-muted-foreground mt-2">
-                You haven't decoded any phrases yet. Go back to the <Link href="/" className="text-primary hover:underline">home page</Link> to get started!
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {posts && posts.map((post) => (
-                <PostCard key={post.id} post={post} />
-              ))}
-            </div>
-          )}
-        </div>
+        <Tabs defaultValue="my-posts">
+            <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="my-posts">
+                    <MessageSquare className="mr-2 h-4 w-4" />
+                    My Posts
+                </TabsTrigger>
+                <TabsTrigger value="liked-posts">
+                    <Heart className="mr-2 h-4 w-4" />
+                    Liked
+                </TabsTrigger>
+                <TabsTrigger value="my-comments">
+                    <MessageSquare className="mr-2 h-4 w-4" />
+                    Comments
+                </TabsTrigger>
+            </TabsList>
+            <TabsContent value="my-posts" className="mt-6">
+                {postsLoading && <div className="space-y-4"><AnalysisSkeleton /><AnalysisSkeleton /></div>}
+                {!postsLoading && posts && posts.length === 0 && <NoPostsMessage />}
+                {!postsLoading && posts && posts.length > 0 && (
+                    <div className="space-y-4">
+                    {posts.map((post) => (
+                        <PostCard key={post.id} post={post} />
+                    ))}
+                    </div>
+                )}
+            </TabsContent>
+            <TabsContent value="liked-posts" className="mt-6">
+                {likedPostsLoading && <div className="space-y-4"><AnalysisSkeleton /><AnalysisSkeleton /></div>}
+                {!likedPostsLoading && likedPosts && likedPosts.length === 0 && <p className="text-center text-muted-foreground p-8">You haven't liked any posts yet.</p>}
+                {!likedPostsLoading && likedPosts && likedPosts.length > 0 && (
+                    <div className="space-y-4">
+                    {likedPosts.map((post) => (
+                        <PostCard key={post.id} post={post} />
+                    ))}
+                    </div>
+                )}
+            </TabsContent>
+            <TabsContent value="my-comments" className="mt-6">
+                 {commentsLoading && <div className="space-y-4"><AnalysisSkeleton /><AnalysisSkeleton /></div>}
+                {!commentsLoading && comments && comments.length === 0 && <p className="text-center text-muted-foreground p-8">You haven't commented on any posts yet.</p>}
+                {!commentsLoading && comments && comments.length > 0 && (
+                    <div className="space-y-4">
+                    {comments.map((comment) => (
+                        <CommentCard key={comment.id} comment={comment} />
+                    ))}
+                    </div>
+                )}
+            </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
