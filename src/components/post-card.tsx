@@ -4,70 +4,158 @@
 import { MessageSquare, BrainCircuit, Copy, Share2, Heart } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { doc, collection, writeBatch, serverTimestamp, deleteDoc } from "firebase/firestore";
+import { useState, useEffect } from "react";
+import { CommentSheet } from "@/components/comment-sheet";
+import { useToast } from "@/hooks/use-toast";
+
 
 export function PostCard({ post }: { post: any }) {
     const { user } = useUser();
+    const firestore = useFirestore();
+    const { toast } = useToast();
+    const [isCommentSheetOpen, setIsCommentSheetOpen] = useState(false);
 
-    // Dummy handlers for now
-    const handleLike = () => console.log("Like clicked");
-    const handleComment = () => console.log("Comment clicked");
-    const handleCopy = () => navigator.clipboard.writeText(post.suggestedResponse);
-    const handleShare = () => navigator.share({ title: "Check out this advice from SheSays!", text: `She said: "${post.messageText}"\n\nTry saying this: "${post.suggestedResponse}"`});
+    // Like state management
+    const likeRef = useMemoFirebase(() => {
+        if (!firestore || !user || !post) return null;
+        return doc(firestore, `posts/${post.id}/likes`, user.uid);
+    }, [firestore, user, post]);
+    const { data: like, isLoading: isLikeLoading } = useDoc(likeRef);
+    const hasLiked = !!like;
+
+    const handleLike = async () => {
+        if (!user || !firestore) {
+            toast({
+                variant: "destructive",
+                title: "Not Signed In",
+                description: "You must be signed in to like a post.",
+            });
+            return;
+        };
+        if (!post.id) {
+            console.error("Post ID is missing.");
+            return;
+        }
+
+        const postRef = doc(firestore, "posts", post.id);
+        const userLikeRef = doc(firestore, `posts/${post.id}/likes`, user.uid);
+
+        try {
+            const batch = writeBatch(firestore);
+            if (hasLiked) {
+                // Unlike
+                batch.delete(userLikeRef);
+                batch.update(postRef, { likeCount: (post.likeCount || 0) - 1 });
+            } else {
+                // Like
+                batch.set(userLikeRef, { 
+                    userId: user.uid,
+                    createdAt: serverTimestamp()
+                });
+                batch.update(postRef, { likeCount: (post.likeCount || 0) + 1 });
+            }
+            await batch.commit();
+        } catch (error) {
+            console.error("Error liking/unliking post:", error);
+            toast({
+                variant: "destructive",
+                title: "Error",
+                description: "Could not update your like. Please try again.",
+            });
+        }
+    };
+    
+    const handleComment = () => {
+        if (!user) {
+            toast({
+                variant: "destructive",
+                title: "Not Signed In",
+                description: "You must be signed in to comment on a post.",
+            });
+            return;
+        };
+        setIsCommentSheetOpen(true);
+    }
+    const handleCopy = () => {
+        navigator.clipboard.writeText(post.suggestedResponse);
+        toast({ title: "Copied to Clipboard!" });
+    }
+    const handleShare = () => {
+        if (navigator.share) {
+            navigator.share({ title: "Check out this advice from SheSays!", text: `She said: "${post.messageText}"\n\nTry saying this: "${post.suggestedResponse}"`});
+        } else {
+            toast({ title: "Share not supported on this browser."});
+        }
+    }
+
 
     return (
-        <div className="bg-card border border-border p-6 animate-in fade-in-50">
-            <div className="flex items-start gap-4 mb-6">
-                <Avatar className="h-10 w-10">
-                    <AvatarImage src={post.avatarUrl} alt={post.username} />
-                    <AvatarFallback>{post.username?.charAt(0).toUpperCase()}</AvatarFallback>
-                </Avatar>
-                <div>
-                    <p className="font-bold">{post.username}</p>
-                    <div className="flex items-start gap-2 mt-2 text-muted-foreground">
-                        <MessageSquare className="h-5 w-5 mt-0.5 shrink-0" />
-                        <p className="italic">"{post.messageText}"</p>
+        <>
+            <div className="bg-card border border-border p-6 animate-in fade-in-50">
+                <div className="flex items-start gap-4 mb-6">
+                    <Avatar className="h-10 w-10">
+                        <AvatarImage src={post.avatarUrl} alt={post.username} />
+                        <AvatarFallback>{post.username?.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                        <p className="font-bold">{post.username}</p>
+                        <div className="flex items-start gap-2 mt-2 text-muted-foreground">
+                            <MessageSquare className="h-5 w-5 mt-0.5 shrink-0" />
+                            <p className="italic">"{post.messageText}"</p>
+                        </div>
                     </div>
                 </div>
-            </div>
-            
-            <div className="space-y-4">
-                <div>
-                    <h3 className="flex items-center gap-2 font-semibold text-lg mb-2">
-                        What She Really Means...
+                
+                <div className="space-y-4">
+                    <div>
+                        <h3 className="flex items-center gap-2 font-semibold text-lg mb-2">
+                            What She Really Means...
+                        </h3>
+                        <p className="text-muted-foreground leading-relaxed">{post.interpretation}</p>
+                    </div>
+                </div>
+
+                <div className="mt-6">
+                    <h3 className="flex items-center gap-2 font-semibold text-lg mb-3">
+                        <BrainCircuit className="h-5 w-5 text-primary" />
+                        Try Saying This...
                     </h3>
-                    <p className="text-muted-foreground leading-relaxed">{post.interpretation}</p>
-                </div>
-            </div>
-
-            <div className="mt-6">
-                <h3 className="flex items-center gap-2 font-semibold text-lg mb-3">
-                    <BrainCircuit className="h-5 w-5 text-primary" />
-                    Try Saying This...
-                </h3>
-                <div className="bg-secondary p-4 flex items-start justify-between gap-4">
-                    <p className="text-secondary-foreground flex-1">{post.suggestedResponse}</p>
-                    <div className="flex flex-col gap-1 shrink-0">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleCopy}>
-                            <Copy className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleShare}>
-                            <Share2 className="h-4 w-4" />
-                        </Button>
+                    <div className="bg-secondary p-4 flex items-start justify-between gap-4">
+                        <p className="text-secondary-foreground flex-1 text-white">{post.suggestedResponse}</p>
+                        <div className="flex flex-col gap-1 shrink-0">
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleCopy}>
+                                <Copy className="h-4 w-4" />
+                            </Button>
+                            {typeof navigator.share !== 'undefined' && (
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleShare}>
+                                    <Share2 className="h-4 w-4" />
+                                </Button>
+                            )}
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <div className="mt-6 flex items-center gap-4 text-muted-foreground">
-                 <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={handleLike}>
-                    <Heart className="h-4 w-4" />
-                    <span>{post.likeCount || 0} Likes</span>
-                </Button>
-                <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={handleComment}>
-                    <MessageSquare className="h-4 w-4" />
-                    <span>{post.commentCount || 0} Comments</span>
-                </Button>
+                <div className="mt-6 flex items-center gap-4 text-muted-foreground">
+                    <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={handleLike} disabled={isLikeLoading}>
+                        <Heart className={cn("h-4 w-4", hasLiked && "fill-red-500 text-red-500")} />
+                        <span>{post.likeCount || 0} Likes</span>
+                    </Button>
+                    <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={handleComment}>
+                        <MessageSquare className="h-4 w-4" />
+                        <span>{post.commentCount || 0} Comments</span>
+                    </Button>
+                </div>
             </div>
-        </div>
+            {user && (
+                 <CommentSheet 
+                    isOpen={isCommentSheetOpen} 
+                    onOpenChange={setIsCommentSheetOpen}
+                    postId={post.id}
+                    postOwnerId={post.userId}
+                />
+            )}
+        </>
     );
 }
