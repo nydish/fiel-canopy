@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, type ChangeEvent, useEffect } from "react";
@@ -31,7 +32,7 @@ function SheSaysLogo() {
         xmlns="http://www.w3.org/2000/svg"
         width="24"
         height="24"
-        viewBox="0 0 24"
+        viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
@@ -121,7 +122,6 @@ export default function ProfilePage() {
   const [formState, setFormState] = useState({
     displayName: "",
     bio: "",
-    avatarFile: null as File | null,
     avatarPreview: "",
   });
   
@@ -147,41 +147,39 @@ export default function ProfilePage() {
   const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      // Note: In a real app, you'd upload this file to cloud storage.
-      // For now, we'll just use a local preview URL.
+      // NOTE: This only creates a local preview. The file is NOT uploaded.
+      // A full solution would require Firebase Storage.
       setFormState(prev => ({
         ...prev,
-        avatarFile: file,
         avatarPreview: URL.createObjectURL(file),
       }));
+      toast({
+          title: "Avatar Preview Updated",
+          description: "This is a local preview. To save a new avatar, you'll need to implement file uploads to a cloud storage service.",
+          duration: 5000
+      })
     }
   };
 
   const handleSaveChanges = async () => {
      if (!user || !auth.currentUser || !firestore) return;
      setIsSaving(true);
-
-     // In a real app, you'd upload formState.avatarFile to Firebase Storage first
-     // and get a persistent URL. For this demo, we'll use the existing URL or the preview.
-     // This means uploaded avatars will be lost on refresh.
-     const newAvatarUrl = formState.avatarFile ? formState.avatarPreview : user.photoURL;
-
+     
      const displayName = formState.displayName || user.displayName;
      
      try {
         // 1. Update Firebase Auth profile
-        await updateProfile(auth.currentUser, {
-            displayName: displayName,
-            // Only update photoURL if it's a real, non-blob URL
-            photoURL: newAvatarUrl?.startsWith('http') ? newAvatarUrl : user.photoURL,
-        });
+        if (displayName !== auth.currentUser.displayName) {
+            await updateProfile(auth.currentUser, { displayName });
+        }
 
         // 2. Update Firestore user document
         const userDocRef = doc(firestore, 'users', user.uid);
         const userUpdateData = {
             username: displayName,
-            avatarUrl: newAvatarUrl?.startsWith('http') ? newAvatarUrl : userProfile?.avatarUrl,
-            bio: formState.bio
+            bio: formState.bio,
+            // We don't update avatarUrl here as we don't have file uploads.
+            // It will retain its existing value from Google/email sign-up.
         };
         await updateDoc(userDocRef, userUpdateData);
 
@@ -189,13 +187,15 @@ export default function ProfilePage() {
         await updateUserContentAction({
             userId: user.uid,
             newUsername: userUpdateData.username || "",
-            newAvatarUrl: userUpdateData.avatarUrl || "",
+            newAvatarUrl: user.photoURL || userProfile?.avatarUrl || "",
         });
         
         toast({ title: "Profile Updated", description: "Your changes have been saved. Content will update in the background." });
         setIsDialogOpen(false);
-        // Force a refresh of the user object to get the latest profile from Auth
-        await auth.currentUser.reload();
+        
+        // 4. Refresh the page to show the latest user data
+        router.refresh();
+
      } catch (error) {
         console.error("Error updating profile:", error);
         toast({ variant: "destructive", title: "Update Failed", description: "Could not save your changes." });
@@ -210,7 +210,6 @@ export default function ProfilePage() {
       setFormState({
         displayName: userProfile?.username || user.displayName || "",
         bio: userProfile?.bio || "",
-        avatarFile: null,
         avatarPreview: userProfile?.avatarUrl || user.photoURL || "",
       });
     }
