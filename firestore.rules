@@ -24,11 +24,11 @@ service cloud.firestore {
     // POSTS collection
     // Any signed-in user can create a post.
     // Any user (even unauthenticated) can read posts.
-    // Only the owner of the post can update or delete it.
+    // Only the owner of the post can update or delete it, but any signed-in user can update like/comment counts.
     match /posts/{postId} {
       allow get, list: if true; // Publicly readable
       allow create: if isSignedIn();
-      // Allow updates only for like/comment counts by any signed-in user
+      // Allow updates for like/comment counts by any signed-in user, or content updates by owner
       allow update: if isSignedIn() && (request.auth.uid == resource.data.userId || request.writeFields.includes('likeCount') || request.writeFields.includes('commentCount'));
       allow delete: if isSignedIn() && request.auth.uid == resource.data.userId;
 
@@ -37,8 +37,9 @@ service cloud.firestore {
         // The like document's ID should be the user's UID to prevent multiple likes.
         // Users can only delete their own like.
         match /likes/{userId} {
-            allow get, list: if isSignedIn();
-            allow create: if isSignedIn() && request.auth.uid == userId;
+            allow get: if isSignedIn();
+            allow list: if isSignedIn();
+            allow create: if isOwner(userId);
             allow delete: if isOwner(userId);
         }
 
