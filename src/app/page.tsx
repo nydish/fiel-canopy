@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { AdBanner } from "@/components/ad-banner";
 import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth } from "@/firebase";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection, serverTimestamp } from "firebase/firestore";
+import { collection, serverTimestamp, query, orderBy } from "firebase/firestore";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PostCard } from "@/components/post-card";
 
@@ -50,7 +50,7 @@ export default function Home() {
 
   const postsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return collection(firestore, 'posts');
+    return query(collection(firestore, 'posts'), orderBy('analysisTimestamp', 'desc'));
   }, [firestore]);
 
   const { data: posts, isLoading: postsLoading } = useCollection(postsQuery);

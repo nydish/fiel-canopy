@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Edit, LogOut, MessageSquarePlus, User } from "lucide-react";
 import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth, useDoc } from "@/firebase";
-import { collection, doc, updateDoc } from "firebase/firestore";
+import { collection, doc, updateDoc, query, orderBy } from "firebase/firestore";
 import { updateProfile, signOut } from "firebase/auth";
 import { PostCard } from "@/components/post-card";
 import { AnalysisSkeleton } from "@/components/analysis-skeleton";
@@ -56,7 +56,7 @@ export default function ProfilePage() {
   // User's posts
   const userPostsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return collection(firestore, `users/${user.uid}/posts`);
+    return query(collection(firestore, `users/${user.uid}/posts`), orderBy('analysisTimestamp', 'desc'));
   }, [firestore, user]);
   const { data: posts, isLoading: postsLoading } = useCollection(userPostsQuery);
 
