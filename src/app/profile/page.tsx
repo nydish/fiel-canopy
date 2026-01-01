@@ -21,7 +21,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDistanceToNow } from "date-fns";
-import { updateUserContentAction } from "@/ai/flows/update-user-content";
+import { updateUserContentAction } from "@/ai/actions";
 
 
 function SheSaysLogo() {
@@ -31,7 +31,7 @@ function SheSaysLogo() {
         xmlns="http://www.w3.org/2000/svg"
         width="24"
         height="24"
-        viewBox="0 0 24 24"
+        viewBox="0 0 24"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"

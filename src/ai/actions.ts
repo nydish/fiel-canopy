@@ -3,13 +3,13 @@
 /**
  * @fileOverview A flow to update all of a user's content (posts, comments) with new profile information.
  * This is designed to be triggered after a user updates their profile.
+ * IMPORTANT: This file uses firebase-admin and should only be imported in server-side contexts.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { getFirestore } from 'firebase-admin/firestore';
 import { initializeApp, getApps, App } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
 
 // Initialize Firebase Admin SDK if not already initialized
 let adminApp: App;
