@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDistanceToNow } from "date-fns";
+import { updateUserContentAction } from "@/ai/flows/update-user-content";
 
 
 function SheSaysLogo() {
@@ -30,7 +31,7 @@ function SheSaysLogo() {
         xmlns="http://www.w3.org/2000/svg"
         width="24"
         height="24"
-        viewBox="0 0 24"
+        viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
@@ -88,6 +89,7 @@ export default function ProfilePage() {
   const { toast } = useToast();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Queries for user's data
   const userPostsQuery = useMemoFirebase(() => {
@@ -145,6 +147,8 @@ export default function ProfilePage() {
   const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
+      // Note: In a real app, you'd upload this file to cloud storage.
+      // For now, we'll just use a local preview URL.
       setFormState(prev => ({
         ...prev,
         avatarFile: file,
@@ -155,42 +159,48 @@ export default function ProfilePage() {
 
   const handleSaveChanges = async () => {
      if (!user || !auth.currentUser || !firestore) return;
+     setIsSaving(true);
 
-     let newAvatarUrl = user.photoURL;
+     // In a real app, you'd upload formState.avatarFile to Firebase Storage first
+     // and get a persistent URL. For this demo, we'll use the existing URL or the preview.
+     // This means uploaded avatars will be lost on refresh.
+     const newAvatarUrl = formState.avatarFile ? formState.avatarPreview : user.photoURL;
 
-     // In a real app, you'd upload formState.avatarFile to Firebase Storage
-     // For now, this is a placeholder. The URL will be a temporary blob URL.
-     if (formState.avatarFile) {
-        newAvatarUrl = formState.avatarPreview;
-     }
-     
      const displayName = formState.displayName || user.displayName;
-     const avatarUrl = newAvatarUrl || user.photoURL;
-
+     
      try {
-        // Update Firebase Auth profile
-        if (displayName !== user.displayName || avatarUrl !== user.photoURL) {
-            await updateProfile(auth.currentUser, {
-                displayName: displayName,
-                photoURL: avatarUrl,
-            });
-        }
+        // 1. Update Firebase Auth profile
+        await updateProfile(auth.currentUser, {
+            displayName: displayName,
+            // Only update photoURL if it's a real, non-blob URL
+            photoURL: newAvatarUrl?.startsWith('http') ? newAvatarUrl : user.photoURL,
+        });
 
-        // Update Firestore user document
+        // 2. Update Firestore user document
         const userDocRef = doc(firestore, 'users', user.uid);
-        await updateDoc(userDocRef, {
+        const userUpdateData = {
             username: displayName,
-            avatarUrl: avatarUrl,
+            avatarUrl: newAvatarUrl?.startsWith('http') ? newAvatarUrl : userProfile?.avatarUrl,
             bio: formState.bio
+        };
+        await updateDoc(userDocRef, userUpdateData);
+
+        // 3. Trigger background flow to update all user content (non-blocking)
+        await updateUserContentAction({
+            userId: user.uid,
+            newUsername: userUpdateData.username || "",
+            newAvatarUrl: userUpdateData.avatarUrl || "",
         });
         
-        toast({ title: "Profile Updated", description: "Your changes have been saved." });
+        toast({ title: "Profile Updated", description: "Your changes have been saved. Content will update in the background." });
         setIsDialogOpen(false);
-        // Force a refresh of the user object in the auth state
+        // Force a refresh of the user object to get the latest profile from Auth
         await auth.currentUser.reload();
      } catch (error) {
         console.error("Error updating profile:", error);
         toast({ variant: "destructive", title: "Update Failed", description: "Could not save your changes." });
+     } finally {
+        setIsSaving(false);
      }
   };
   
@@ -314,7 +324,9 @@ export default function ProfilePage() {
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button onClick={handleSaveChanges}>Save Changes</Button>
+                  <Button onClick={handleSaveChanges} disabled={isSaving}>
+                    {isSaving ? "Saving..." : "Save Changes"}
+                  </Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
