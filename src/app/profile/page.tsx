@@ -13,9 +13,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Edit, LogOut, MessageSquarePlus, User, Heart, MessageSquare } from "lucide-react";
-import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth, useDoc } from "@/firebase";
+import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth, useDoc, useStorage } from "@/firebase";
 import { collection, doc, updateDoc, query, orderBy } from "firebase/firestore";
 import { updateProfile, signOut } from "firebase/auth";
+import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
+import { v4 as uuidv4 } from 'uuid';
 import { PostCard } from "@/components/post-card";
 import { AnalysisSkeleton } from "@/components/analysis-skeleton";
 import { useRouter } from "next/navigation";
@@ -86,11 +88,19 @@ export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const firestore = useFirestore();
+  const storage = useStorage();
   const router = useRouter();
   const { toast } = useToast();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  
+  const [formState, setFormState] = useState({
+    displayName: "",
+    bio: "",
+    avatarPreview: "",
+    avatarFile: null as File | null,
+  });
 
   // Queries for user's data
   const userPostsQuery = useMemoFirebase(() => {
@@ -119,19 +129,14 @@ export default function ProfilePage() {
   }, [firestore, user]);
   const { data: userProfile } = useDoc(userProfileRef);
   
-  const [formState, setFormState] = useState({
-    displayName: "",
-    bio: "",
-    avatarPreview: "",
-  });
-  
   useEffect(() => {
     if (user && userProfile) {
         setFormState(prev => ({
             ...prev,
             displayName: user.displayName || userProfile.username || "",
             bio: userProfile.bio || "",
-            avatarPreview: user.photoURL || userProfile.avatarUrl || ""
+            avatarPreview: user.photoURL || userProfile.avatarUrl || "",
+            avatarFile: null,
         }));
     }
   }, [user, userProfile]);
@@ -147,58 +152,64 @@ export default function ProfilePage() {
   const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      // NOTE: This only creates a local preview. The file is NOT uploaded.
-      // A full solution would require Firebase Storage.
       setFormState(prev => ({
         ...prev,
+        avatarFile: file,
         avatarPreview: URL.createObjectURL(file),
       }));
-      toast({
-          title: "Avatar Preview Updated",
-          description: "This is a local preview. To save a new avatar, you'll need to implement file uploads to a cloud storage service.",
-          duration: 5000
-      })
     }
   };
 
   const handleSaveChanges = async () => {
-     if (!user || !auth.currentUser || !firestore) return;
+     if (!user || !auth.currentUser || !firestore || !storage) return;
      setIsSaving(true);
      
-     const displayName = formState.displayName || user.displayName;
-     
+     let newAvatarUrl = user.photoURL || userProfile?.avatarUrl || "";
+     const newUsername = formState.displayName || user.displayName || "Anonymous";
+
      try {
-        // 1. Update Firebase Auth profile
-        if (displayName !== auth.currentUser.displayName) {
-            await updateProfile(auth.currentUser, { displayName });
+        // 1. If there's a new avatar file, upload it to Storage
+        if (formState.avatarFile) {
+            const file = formState.avatarFile;
+            const filePath = `avatars/${user.uid}/${uuidv4()}-${file.name}`;
+            const fileRef = storageRef(storage, filePath);
+
+            toast({ title: "Uploading Avatar...", description: "Please wait while we upload your new picture." });
+            await uploadBytes(fileRef, file);
+            newAvatarUrl = await getDownloadURL(fileRef);
         }
 
-        // 2. Update Firestore user document
+        // 2. Update Firebase Auth profile
+        await updateProfile(auth.currentUser, { 
+            displayName: newUsername,
+            photoURL: newAvatarUrl
+        });
+
+        // 3. Update Firestore user document
         const userDocRef = doc(firestore, 'users', user.uid);
         const userUpdateData = {
-            username: displayName,
+            username: newUsername,
             bio: formState.bio,
-            // We don't update avatarUrl here as we don't have file uploads.
-            // It will retain its existing value from Google/email sign-up.
+            avatarUrl: newAvatarUrl,
         };
         await updateDoc(userDocRef, userUpdateData);
 
-        // 3. Trigger background flow to update all user content (non-blocking)
+        // 4. Trigger background flow to update all user content (non-blocking)
         await updateUserContentAction({
             userId: user.uid,
-            newUsername: userUpdateData.username || "",
-            newAvatarUrl: user.photoURL || userProfile?.avatarUrl || "",
+            newUsername: userUpdateData.username,
+            newAvatarUrl: userUpdateData.avatarUrl,
         });
         
         toast({ title: "Profile Updated", description: "Your changes have been saved. Content will update in the background." });
         setIsDialogOpen(false);
         
-        // 4. Refresh the page to show the latest user data
+        // 5. Force a refresh to show latest user data from server
         router.refresh();
 
      } catch (error) {
         console.error("Error updating profile:", error);
-        toast({ variant: "destructive", title: "Update Failed", description: "Could not save your changes." });
+        toast({ variant: "destructive", title: "Update Failed", description: "Could not save your changes. Please try again." });
      } finally {
         setIsSaving(false);
      }
@@ -206,11 +217,12 @@ export default function ProfilePage() {
   
   // Reset form state when dialog opens
   const onOpenChange = (open: boolean) => {
-    if (open && user) {
+    if (open && user && userProfile) {
       setFormState({
         displayName: userProfile?.username || user.displayName || "",
         bio: userProfile?.bio || "",
         avatarPreview: userProfile?.avatarUrl || user.photoURL || "",
+        avatarFile: null
       });
     }
     setIsDialogOpen(open);
