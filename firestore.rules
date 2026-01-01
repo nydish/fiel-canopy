@@ -29,7 +29,10 @@ service cloud.firestore {
     match /posts/{postId} {
       allow get, list: if true; // Publicly readable
       allow create: if isSignedIn();
-      allow update: if isSignedIn() && request.auth.uid == resource.data.userId;
+      // Allow owner to update their own post content
+      // Allow any signed in user to update ONLY the likeCount or commentCount
+      allow update: if (isSignedIn() && request.auth.uid == resource.data.userId) || 
+                      (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount', 'commentCount']));
       allow delete: if isSignedIn() && request.auth.uid == resource.data.userId;
 
         // LIKES subcollection
