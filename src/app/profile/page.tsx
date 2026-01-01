@@ -12,6 +12,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Edit, LogOut, MessageSquarePlus, User } from "lucide-react";
+import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth } from "@/firebase";
+import { collection, doc, updateDoc } from "firebase/firestore";
+import { updateProfile, signOut } from "firebase/auth";
+import { PostCard } from "@/components/post-card";
+import { AnalysisSkeleton } from "@/components/analysis-skeleton";
+import { useRouter } from "next/navigation";
+import { useToast } from "@/hooks/use-toast";
+
 
 function SheSaysLogo() {
   return (
@@ -37,23 +45,44 @@ function SheSaysLogo() {
 }
 
 export default function ProfilePage() {
-  const [user, setUser] = useState({
-    name: "mmmmmmm001",
-    email: "mmmmmmm001@mndsign.com",
-    avatarUrl: "",
-    bio: "No bio yet.",
-  });
-  const [postsCount, setPostsCount] = useState(0);
-  const posts: any[] = [];
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const router = useRouter();
+  const { toast } = useToast();
+
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  // Temporary state for the form within the dialog
+  // User's posts
+  const userPostsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, `users/${user.uid}/posts`);
+  }, [firestore, user]);
+  const { data: posts, isLoading: postsLoading } = useCollection(userPostsQuery);
+
+  // User's profile data from 'users' collection
+   const userProfileRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, "users", user.uid);
+  }, [firestore, user]);
+  // For now, we assume the user object from useUser() has what we need.
+  // If we store more data in the /users/{userId} doc like a bio, we would use useDoc here.
+  // const { data: userProfile } = useDoc(userProfileRef);
+
   const [formState, setFormState] = useState({
-    name: user.name,
-    bio: user.bio,
+    displayName: "",
+    bio: "", // Assuming bio is stored in your user profile document
     avatarFile: null as File | null,
-    avatarPreview: user.avatarUrl,
+    avatarPreview: "",
   });
+  
+  const handleSignOut = async () => {
+    if (auth) {
+      await signOut(auth);
+      router.push('/');
+    }
+  };
+
 
   const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -66,28 +95,78 @@ export default function ProfilePage() {
     }
   };
 
-  const handleSaveChanges = () => {
-    setUser(prev => ({
-      ...prev,
-      name: formState.name,
-      bio: formState.bio,
-      avatarUrl: formState.avatarPreview || prev.avatarUrl,
-    }));
-    setIsDialogOpen(false);
+  const handleSaveChanges = async () => {
+     if (!user || !auth.currentUser || !firestore) return;
+
+     let newAvatarUrl = user.photoURL;
+
+     // NOTE: In a real app, you would upload formState.avatarFile to Firebase Storage
+     // and get a URL. For this demo, we'll just use the local preview URL,
+     // which will not persist.
+     if (formState.avatarFile) {
+        newAvatarUrl = formState.avatarPreview;
+     }
+
+     try {
+        // Update Firebase Auth profile
+        await updateProfile(auth.currentUser, {
+            displayName: formState.displayName,
+            photoURL: newAvatarUrl || user.photoURL,
+        });
+
+        // Update Firestore user document
+        const userDocRef = doc(firestore, 'users', user.uid);
+        await updateDoc(userDocRef, {
+            username: formState.displayName,
+            avatarUrl: newAvatarUrl || user.photoURL,
+            bio: formState.bio
+        });
+        
+        toast({ title: "Profile Updated", description: "Your changes have been saved." });
+        setIsDialogOpen(false);
+        // Force a refresh of the user object in the auth state
+        await auth.currentUser.reload();
+     } catch (error) {
+        console.error("Error updating profile:", error);
+        toast({ variant: "destructive", title: "Update Failed", description: "Could not save your changes." });
+     }
   };
   
   // Reset form state when dialog opens
   const onOpenChange = (open: boolean) => {
-    if (open) {
+    if (open && user) {
+      // In a real app, you'd fetch the bio from your Firestore `users` collection doc
       setFormState({
-        name: user.name,
-        bio: user.bio,
+        displayName: user.displayName || "",
+        bio: "No bio yet.", // Placeholder
         avatarFile: null,
-        avatarPreview: user.avatarUrl,
+        avatarPreview: user.photoURL || "",
       });
     }
     setIsDialogOpen(open);
   }
+
+  if (isUserLoading) {
+    return (
+        <div className="flex min-h-screen flex-col items-center justify-center">
+            <AnalysisSkeleton />
+        </div>
+    );
+  }
+
+  if (!user) {
+     // This shouldn't happen if redirects are set up, but it's a good fallback.
+    return (
+         <div className="flex min-h-screen flex-col items-center justify-center text-center p-4">
+            <h2 className="text-2xl font-bold mb-4">Access Denied</h2>
+            <p className="text-muted-foreground mb-6">You must be signed in to view this page.</p>
+            <Button asChild>
+                <Link href="/sign-in">Go to Sign In</Link>
+            </Button>
+        </div>
+    );
+  }
+
 
   return (
     <div className="flex min-h-screen flex-col items-center bg-background">
@@ -100,10 +179,10 @@ export default function ProfilePage() {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="flex items-center gap-2 p-1 h-auto rounded-full">
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src={user.avatarUrl} alt={user.name} />
-                  <AvatarFallback>{user.name.charAt(0).toUpperCase()}</AvatarFallback>
+                  <AvatarImage src={user.photoURL || undefined} alt={user.displayName || ""} />
+                  <AvatarFallback>{user.displayName ? user.displayName.charAt(0).toUpperCase() : <User />}</AvatarFallback>
                 </Avatar>
-                <span className="font-semibold">Profile</span>
+                <span className="font-semibold hidden sm:inline">Profile</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
@@ -114,7 +193,7 @@ export default function ProfilePage() {
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={handleSignOut}>
                 <LogOut className="mr-2 h-4 w-4" />
                 <span>Sign Out</span>
               </DropdownMenuItem>
@@ -127,14 +206,14 @@ export default function ProfilePage() {
         <Card className="border-border">
           <CardContent className="p-6 flex items-center gap-6">
             <Avatar className="h-20 w-20">
-              <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="profile picture" />
-              <AvatarFallback className="text-3xl">{user.name.charAt(0).toUpperCase()}</AvatarFallback>
+              <AvatarImage src={user.photoURL || undefined} alt={user.displayName || ""} data-ai-hint="profile picture" />
+              <AvatarFallback className="text-3xl">{user.displayName ? user.displayName.charAt(0).toUpperCase() : <User />}</AvatarFallback>
             </Avatar>
             <div className="flex-1">
-              <h2 className="text-2xl font-bold text-primary-foreground">{user.name}</h2>
+              <h2 className="text-2xl font-bold text-primary-foreground">{user.displayName || "New User"}</h2>
               <p className="text-muted-foreground">{user.email}</p>
-              <p className="mt-2 text-sm">{user.bio}</p>
-              <p className="mt-1 text-sm text-primary">{postsCount} post(s)</p>
+              <p className="mt-2 text-sm">{"No bio yet."}</p>
+              <p className="mt-1 text-sm text-primary">{posts?.length ?? 0} post(s)</p>
             </div>
             <Dialog open={isDialogOpen} onOpenChange={onOpenChange}>
               <DialogTrigger asChild>
@@ -154,7 +233,7 @@ export default function ProfilePage() {
                   <div className="flex items-center gap-4">
                      <Avatar className="h-16 w-16">
                       <AvatarImage src={formState.avatarPreview} />
-                      <AvatarFallback className="text-2xl">{formState.name.charAt(0).toUpperCase()}</AvatarFallback>
+                      <AvatarFallback className="text-2xl">{formState.displayName.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                      <div className="grid w-full max-w-sm items-center gap-1.5">
                         <Label htmlFor="picture">Avatar</Label>
@@ -165,7 +244,7 @@ export default function ProfilePage() {
                     <Label htmlFor="name" className="text-right">
                       Name
                     </Label>
-                    <Input id="name" value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} className="col-span-3" />
+                    <Input id="name" value={formState.displayName} onChange={(e) => setFormState({...formState, displayName: e.target.value})} className="col-span-3" />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="bio" className="text-right">
@@ -184,7 +263,13 @@ export default function ProfilePage() {
 
         <div>
           <h2 className="text-2xl font-bold mb-4">Your Posts</h2>
-          {posts.length === 0 ? (
+           {postsLoading && (
+              <div className="space-y-4">
+                  <AnalysisSkeleton />
+                  <AnalysisSkeleton />
+              </div>
+            )}
+          {!postsLoading && posts && posts.length === 0 ? (
             <div className="flex flex-col items-center justify-center min-h-[200px] border-2 border-dashed border-border rounded-lg p-8 text-center bg-card">
               <Link href="/" aria-label="Go to home page">
                 <MessageSquarePlus className="h-12 w-12 text-muted-foreground mb-4 hover:text-primary transition-colors" />
@@ -196,7 +281,9 @@ export default function ProfilePage() {
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Post mapping would go here */}
+              {posts && posts.map((post) => (
+                <PostCard key={post.id} post={post} />
+              ))}
             </div>
           )}
         </div>
@@ -204,3 +291,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    
