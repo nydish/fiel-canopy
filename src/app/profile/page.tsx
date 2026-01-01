@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, type ChangeEvent, useEffect } from "react";
@@ -161,7 +160,12 @@ export default function ProfilePage() {
   };
 
   const handleSaveChanges = async () => {
-     if (!user || !auth.currentUser || !firestore || !storage) return;
+     if (!user || !auth || !firestore || !storage) return;
+     if (!auth.currentUser) {
+        toast({ variant: "destructive", title: "Authentication Error", description: "Could not verify user. Please sign in again." });
+        return;
+     }
+
      setIsSaving(true);
      
      let newAvatarUrl = user.photoURL || userProfile?.avatarUrl || "";
@@ -397,3 +401,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    
