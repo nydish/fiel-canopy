@@ -11,8 +11,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, Zap, Share2, Copy, MessageSquare, BrainCircuit, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth } from "@/firebase";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection, serverTimestamp, query, orderBy } from "firebase/firestore";
+import { addDocumentAndGetId } from "@/firebase/non-blocking-updates";
+import { collection, serverTimestamp, query, orderBy, doc, setDoc } from "firebase/firestore";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PostCard } from "@/components/post-card";
 
@@ -76,6 +76,7 @@ export default function Home() {
       // Save to public 'posts' collection
       const postsCollection = collection(firestore, "posts");
       const newPost = {
+        // id is set below
         userId: user.uid,
         username: user.displayName || "Anonymous",
         avatarUrl: user.photoURL || "",
@@ -86,12 +87,17 @@ export default function Home() {
         likeCount: 0,
         commentCount: 0,
       };
-      const postDocRef = await addDocumentNonBlocking(postsCollection, newPost);
+      
+      const newPostId = await addDocumentAndGetId(postsCollection, newPost);
 
-      if (postDocRef) {
+      if (newPostId) {
+        // Now update the post with its own ID
+        const newPostRef = doc(firestore, "posts", newPostId);
+        await setDoc(newPostRef, { id: newPostId }, { merge: true });
+
         // Save to user's private 'posts' subcollection
-        const userPostsCollection = collection(firestore, `users/${user.uid}/posts`);
-        addDocumentNonBlocking(userPostsCollection, { ...newPost, id: postDocRef.id });
+        const userPostRef = doc(firestore, `users/${user.uid}/posts`, newPostId);
+        setDoc(userPostRef, { ...newPost, id: newPostId });
       }
 
 

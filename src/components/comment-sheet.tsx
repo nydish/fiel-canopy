@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, addDoc, serverTimestamp, query, orderBy, writeBatch, doc } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, query, orderBy, runTransaction, doc } from "firebase/firestore";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from 'date-fns';
 import { useToast } from "@/hooks/use-toast";
@@ -70,16 +70,22 @@ export function CommentSheet({ isOpen, onOpenChange, postId }: CommentSheetProps
         };
 
         try {
-            const batch = writeBatch(firestore);
+            await runTransaction(firestore, async (transaction) => {
+                const postDoc = await transaction.get(postRef);
+                 if (!postDoc.exists()) {
+                    throw "Post does not exist!";
+                }
 
-            // Add the new comment
-            const commentRef = doc(commentsColRef); // Create a reference with a new ID
-            batch.set(commentRef, newComment);
+                const newCommentCount = (postDoc.data().commentCount || 0) + 1;
 
-            // Update the comment count on the post
-            batch.update(postRef, { commentCount: (comments?.length || 0) + 1 });
+                // Add the new comment
+                const newCommentRef = doc(commentsColRef); // Create a reference with a new ID
+                transaction.set(newCommentRef, newComment);
 
-            await batch.commit();
+                // Update the comment count on the post
+                transaction.update(postRef, { commentCount: newCommentCount });
+            });
+
 
             setCommentText(""); // Clear the textarea
         } catch (error) {

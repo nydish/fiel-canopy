@@ -5,8 +5,8 @@ import { MessageSquare, BrainCircuit, Copy, Share2, Heart } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
-import { doc, collection, writeBatch, serverTimestamp, deleteDoc } from "firebase/firestore";
-import { useState, useEffect } from "react";
+import { doc, writeBatch, serverTimestamp, runTransaction } from "firebase/firestore";
+import { useState } from "react";
 import { CommentSheet } from "@/components/comment-sheet";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -44,20 +44,27 @@ export function PostCard({ post }: { post: any }) {
         const userLikeRef = doc(firestore, `posts/${post.id}/likes`, user.uid);
 
         try {
-            const batch = writeBatch(firestore);
-            if (hasLiked) {
-                // Unlike
-                batch.delete(userLikeRef);
-                batch.update(postRef, { likeCount: (post.likeCount || 0) - 1 });
-            } else {
-                // Like
-                batch.set(userLikeRef, { 
-                    userId: user.uid,
-                    createdAt: serverTimestamp()
-                });
-                batch.update(postRef, { likeCount: (post.likeCount || 0) + 1 });
-            }
-            await batch.commit();
+            await runTransaction(firestore, async (transaction) => {
+                const postDoc = await transaction.get(postRef);
+                if (!postDoc.exists()) {
+                    throw "Post does not exist!";
+                }
+
+                const currentLikeCount = postDoc.data().likeCount || 0;
+
+                if (hasLiked) {
+                    // Unlike
+                    transaction.delete(userLikeRef);
+                    transaction.update(postRef, { likeCount: Math.max(0, currentLikeCount - 1) });
+                } else {
+                    // Like
+                    transaction.set(userLikeRef, { 
+                        userId: user.uid,
+                        createdAt: serverTimestamp()
+                    });
+                    transaction.update(postRef, { likeCount: currentLikeCount + 1 });
+                }
+            });
         } catch (error) {
             console.error("Error liking/unliking post:", error);
             toast({
@@ -124,7 +131,7 @@ export function PostCard({ post }: { post: any }) {
                         Try Saying This...
                     </h3>
                     <div className="bg-secondary p-4 flex items-start justify-between gap-4">
-                        <p className="text-secondary-foreground flex-1 text-white">{post.suggestedResponse}</p>
+                        <p className="text-white flex-1">{post.suggestedResponse}</p>
                         <div className="flex flex-col gap-1 shrink-0">
                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleCopy}>
                                 <Copy className="h-4 w-4" />
