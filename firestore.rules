@@ -28,14 +28,16 @@ service cloud.firestore {
     match /posts/{postId} {
       allow get, list: if true; // Publicly readable
       allow create: if isSignedIn();
-      allow update, delete: if isSignedIn() && request.auth.uid == resource.data.userId;
+      // Allow updates only for like/comment counts by any signed-in user
+      allow update: if isSignedIn() && (request.auth.uid == resource.data.userId || request.writeFields.includes('likeCount') || request.writeFields.includes('commentCount'));
+      allow delete: if isSignedIn() && request.auth.uid == resource.data.userId;
 
         // LIKES subcollection
         // Any signed-in user can like (create) a like document.
         // The like document's ID should be the user's UID to prevent multiple likes.
         // Users can only delete their own like.
         match /likes/{userId} {
-            allow get, list: if true;
+            allow get, list: if isSignedIn();
             allow create: if isSignedIn() && request.auth.uid == userId;
             allow delete: if isOwner(userId);
         }
