@@ -28,7 +28,7 @@ service cloud.firestore {
     match /posts/{postId} {
       allow get, list: if true; // Publicly readable
       allow create: if isSignedIn();
-      allow update, delete: if isOwner(resource.data.userId);
+      allow update, delete: if isSignedIn() && request.auth.uid == resource.data.userId;
 
         // LIKES subcollection
         // Any signed-in user can like (create) a like document.
@@ -47,7 +47,7 @@ service cloud.firestore {
         match /comments/{commentId} {
             allow get, list: if true;
             allow create: if isSignedIn();
-            allow update, delete: if isOwner(resource.data.userId);
+            allow update, delete: if isSignedIn() && request.auth.uid == resource.data.userId;
         }
     }
 
