@@ -160,6 +160,17 @@ export default function Home() {
           </div>
 
         </main>
+        <footer className="mt-20 py-10 border-t border-border">
+            <div className="text-center">
+                <h3 className="text-2xl font-bold text-primary-foreground mb-4">About the SheSays Relationship Decoder</h3>
+            </div>
+            <div className="space-y-6 text-muted-foreground">
+                <p>The SheSays Relationship Decoder is your go-to app for understanding modern dating and relationship communication. Whether it’s a text, DM, or casual chat, our app helps you figure out what someone really means when they say something—so you never have to guess or overthink again.</p>
+                <p>Using the Relationship Decoder is easy and intuitive. Simply type the message or use your device’s microphone to record what she said, and the app will provide a thoughtful, fun interpretation of the tone, intent, and hidden meaning behind the words. Each decoding is designed to give you clarity, spark conversation, and sometimes even make you laugh.</p>
+                <p>Ideal for singles, couples, or anyone navigating dating and messaging, the SheSays Relationship Decoder helps you communicate smarter and understand your partner better. Avoid miscommunication, decode subtle hints, and gain insights into relationship dynamics with just a few taps.</p>
+                <p>Whether you’re curious about a friend’s tone, trying to read between the lines of a text, or just looking for a playful way to explore dating communication, the SheSays Relationship Decoder turns everyday messages into meaningful insights. Start decoding today and discover what your messages—and theirs—are really saying.</p>
+            </div>
+        </footer>
       </div>
     </div>
   );
