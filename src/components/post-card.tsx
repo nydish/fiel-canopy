@@ -9,6 +9,7 @@ import { doc, collection, writeBatch, serverTimestamp, deleteDoc } from "firebas
 import { useState, useEffect } from "react";
 import { CommentSheet } from "@/components/comment-sheet";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 
 export function PostCard({ post }: { post: any }) {
