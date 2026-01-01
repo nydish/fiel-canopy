@@ -5,25 +5,20 @@ import { decodeRelationshipImplications, type DecodeRelationshipImplicationsOutp
 import { generateRelationshipAdvice, type GenerateRelationshipAdviceOutput } from '@/ai/flows/generate-relationship-advice';
 
 export type FullAnalysis = {
-    sentiment: AnalyzeMessageSentimentOutput;
     implications: DecodeRelationshipImplicationsOutput;
     advice: GenerateRelationshipAdviceOutput;
 };
 
 export async function getAnalysis(input: DecodeRelationshipImplicationsInput): Promise<FullAnalysis> {
     try {
-        const [sentimentResult, implicationsResult] = await Promise.all([
-            analyzeMessageSentiment(input),
-            decodeRelationshipImplications(input)
-        ]);
+        const implicationsResult = await decodeRelationshipImplications(input)
 
         const adviceResult = await generateRelationshipAdvice({
             message: input.message,
-            interpretation: `${sentimentResult.interpretation} ${implicationsResult.interpretation}`
+            interpretation: implicationsResult.interpretation
         });
 
         return { 
-            sentiment: sentimentResult, 
             implications: implicationsResult, 
             advice: adviceResult 
         };

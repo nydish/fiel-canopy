@@ -2,12 +2,22 @@
 "use client";
 
 import Link from 'next/link';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/firebase';
+import { 
+  createUserWithEmailAndPassword, 
+  signInWithEmailAndPassword, 
+  GoogleAuthProvider, 
+  signInWithPopup 
+} from 'firebase/auth';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { AlertCircle } from 'lucide-react';
 
 function GoogleIcon() {
   return (
@@ -41,12 +51,34 @@ function SheSaysSignInLogo() {
 
 export default function SignInPage() {
   const router = useRouter();
+  const auth = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
-  const handleAuthAction = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    // In a real app, you would handle authentication here.
-    // For now, we'll just redirect to the profile page.
-    router.push('/profile');
+  const handleAuthAction = async (action: 'sign-in' | 'sign-up') => {
+    setError(null);
+    try {
+      if (action === 'sign-in') {
+        await signInWithEmailAndPassword(auth, email, password);
+      } else {
+        await createUserWithEmailAndPassword(auth, email, password);
+      }
+      router.push('/profile');
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError(null);
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+      router.push('/profile');
+    } catch (err: any) {
+      setError(err.message);
+    }
   };
 
   return (
@@ -57,7 +89,7 @@ export default function SignInPage() {
             <SheSaysSignInLogo />
             <h1 className="text-2xl font-bold text-primary-foreground">Welcome to SheSays</h1>
             <p className="text-muted-foreground mt-2">
-              Sign in or create an account for an ad-free experience.
+              Sign in or create an account to save and track your posts.
             </p>
           </div>
 
@@ -67,14 +99,14 @@ export default function SignInPage() {
               <TabsTrigger value="sign-up">Sign Up</TabsTrigger>
             </TabsList>
             <TabsContent value="sign-in">
-              <form className="space-y-6 mt-6" onSubmit={handleAuthAction}>
+              <form className="space-y-6 mt-6" onSubmit={(e) => { e.preventDefault(); handleAuthAction('sign-in'); }}>
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" placeholder="you@example.com" />
+                  <Input id="email" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password">Password</Label>
-                  <Input id="password" type="password" />
+                  <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
                 </div>
                 <Button type="submit" className="w-full">
                   Sign In
@@ -82,14 +114,14 @@ export default function SignInPage() {
               </form>
             </TabsContent>
             <TabsContent value="sign-up">
-              <form className="space-y-6 mt-6" onSubmit={handleAuthAction}>
+              <form className="space-y-6 mt-6" onSubmit={(e) => { e.preventDefault(); handleAuthAction('sign-up'); }}>
                 <div className="space-y-2">
                   <Label htmlFor="new-email">Email</Label>
-                  <Input id="new-email" type="email" placeholder="you@example.com" />
+                  <Input id="new-email" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="new-password">Password</Label>
-                  <Input id="new-password" type="password" />
+                  <Input id="new-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
                 </div>
                 <Button type="submit" className="w-full">
                   Create Account
@@ -97,6 +129,14 @@ export default function SignInPage() {
               </form>
             </TabsContent>
           </Tabs>
+
+          {error && (
+            <Alert variant="destructive" className="mt-4">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Authentication Failed</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
 
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center">
@@ -107,7 +147,7 @@ export default function SignInPage() {
             </div>
           </div>
 
-          <Button variant="outline" className="w-full" onClick={() => router.push('/profile')}>
+          <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
             <GoogleIcon />
             Continue with Google
           </Button>

@@ -1,7 +1,6 @@
 "use client";
 
 import type { FullAnalysis } from "@/app/actions";
-import { Separator } from "@/components/ui/separator";
 import { Sparkles } from "lucide-react";
 
 interface AnalysisResultProps {
