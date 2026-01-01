@@ -1,0 +1,110 @@
+/**
+ * Core Philosophy: This ruleset enforces a strict user-ownership model. All data is considered private and can only be accessed by the authenticated user who owns it. The security model is designed to be simple, performant, and secure by default.
+ *
+ * Data Structure: All data is hierarchically organized under the `/users/{userId}` collection. This structure ensures a clear and secure separation of user data. Each user's private messages and analyses are stored in a `userMessages` subcollection, directly nested under their own user document path.
+ *
+ * Key Security Decisions:
+ * - Strict Ownership: Users can only read, write, and list data within their own document tree (`/users/{userId}/**`). There is no public or shared data.
+ * - No User Listing: To protect user privacy and prevent data scraping, listing documents in the top-level `/users` collection is explicitly disallowed.
+ * - Path-Based Security: Authorization relies entirely on the `{userId}` wildcard in the document path matching the authenticated user's UID. This is highly performant as it avoids extra database reads (`get()` calls) for authorization checks.
+ *
+ * Denormalization for Authorization: The data structure itself is the primary form of denormalization for security. By placing a user's data under a path containing their UID (e.g., /users/USER_ID_123/...), we can write simple, fast rules without needing to read other documents. Additionally, documents within this structure contain a `userId` field to ensure relational integrity between the path and the data itself.
+ *
+ * Structural Segregation: The entire data model uses structural segregation. All data is inherently private because it lives within a user-specific path. This is a more secure and scalable pattern for private data than using flags within a shared collection.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ----------------------------------------------------------------------
+    // Helper Functions
+    // ----------------------------------------------------------------------
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user's UID matches the given userId.
+     * This is the fundamental check for user ownership.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    /**
+     * Checks for ownership on an existing document. Used for update and delete
+     * operations to prevent acting on non-existent data.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * Validates that a new User document has an 'id' field that matches the
+     * document's ID, ensuring path and data consistency.
+     */
+    function isCreatingOwnUserDocument(userId) {
+      return request.resource.data.id == userId;
+    }
+
+    /**
+     * Ensures the 'id' field of a User document cannot be changed after creation.
+     */
+    function isMaintainingUserDocumentId() {
+      return request.resource.data.id == resource.data.id;
+    }
+
+    /**
+     * Validates that a new UserMessage document has a 'userId' field that
+     * matches the owner's UID from the path.
+     */
+    function isCreatingOwnSubcollectionDocument(userId) {
+      return request.resource.data.userId == userId;
+    }
+
+    /**
+     * Ensures the 'userId' field of a UserMessage document is immutable.
+     */
+    function isMaintainingSubcollectionOwnership() {
+      return request.resource.data.userId == resource.data.userId;
+    }
+
+    // ----------------------------------------------------------------------
+    // Collection Rules
+    // ----------------------------------------------------------------------
+
+    /**
+     * @description Controls access to a user's primary profile document.
+     * @path /users/{userId}
+     * @allow (create) An authenticated user can create their own user profile document if the document ID matches their UID.
+     * @deny (list) No user, authenticated or not, can list all documents in the `/users` collection.
+     * @principle Restricts access to a user's own data tree and prevents enumeration of all users.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isCreatingOwnUserDocument(userId);
+      allow update: if isExistingOwner(userId) && isMaintainingUserDocumentId();
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Controls access to a user's private messages and their AI analysis.
+       * @path /users/{userId}/userMessages/{userMessageId}
+       * @allow (create) An authenticated user can create a new message analysis document under their own user path.
+       * @deny (get) An authenticated user cannot read a message analysis belonging to another user.
+       * @principle Enforces strict ownership for all subcollection data. All reads and writes are limited to the document owner.
+       */
+      match /userMessages/{userMessageId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isCreatingOwnSubcollectionDocument(userId);
+        allow update: if isExistingOwner(userId) && isMaintainingSubcollectionOwnership();
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+  }
+}
