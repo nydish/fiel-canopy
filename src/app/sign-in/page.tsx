@@ -9,15 +9,19 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { 
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword, 
   GoogleAuthProvider, 
-  signInWithPopup 
+  signInWithPopup,
+  updateProfile
 } from 'firebase/auth';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+
 
 function GoogleIcon() {
   return (
@@ -52,17 +56,45 @@ function SheSaysSignInLogo() {
 export default function SignInPage() {
   const router = useRouter();
   const auth = useAuth();
+  const firestore = useFirestore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const handleAuthAction = async (action: 'sign-in' | 'sign-up') => {
     setError(null);
+    if (!auth || !firestore) {
+      setError("Authentication service is not available. Please try again later.");
+      return;
+    }
+    
     try {
       if (action === 'sign-in') {
         await signInWithEmailAndPassword(auth, email, password);
       } else {
-        await createUserWithEmailAndPassword(auth, email, password);
+        if (!username) {
+            setError("Please enter a username.");
+            return;
+        }
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // Update Firebase Auth profile
+        await updateProfile(user, { displayName: username });
+
+        // Create user document in Firestore
+        const userDocRef = doc(firestore, 'users', user.uid);
+        const newUser = {
+            id: user.uid,
+            username: username,
+            email: user.email,
+            registrationDate: serverTimestamp(),
+            avatarUrl: user.photoURL || "",
+            bio: ""
+        };
+        // Use non-blocking write
+        setDocumentNonBlocking(userDocRef, newUser, { merge: true });
       }
       router.push('/profile');
     } catch (err: any) {
@@ -72,9 +104,29 @@ export default function SignInPage() {
 
   const handleGoogleSignIn = async () => {
     setError(null);
+    if (!auth || !firestore) {
+        setError("Authentication service is not available. Please try again later.");
+        return;
+    }
+
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      // Create user document in Firestore on first sign-in
+      const userDocRef = doc(firestore, 'users', user.uid);
+      const newUser = {
+        id: user.uid,
+        username: user.displayName,
+        email: user.email,
+        registrationDate: serverTimestamp(),
+        avatarUrl: user.photoURL || "",
+        bio: ""
+      };
+      // Use set with merge to create or update, non-blocking
+      setDocumentNonBlocking(userDocRef, newUser, { merge: true });
+      
       router.push('/profile');
     } catch (err: any) {
       setError(err.message);
@@ -115,6 +167,10 @@ export default function SignInPage() {
             </TabsContent>
             <TabsContent value="sign-up">
               <form className="space-y-6 mt-6" onSubmit={(e) => { e.preventDefault(); handleAuthAction('sign-up'); }}>
+                 <div className="space-y-2">
+                  <Label htmlFor="new-username">Username</Label>
+                  <Input id="new-username" type="text" placeholder="your_username" value={username} onChange={(e) => setUsername(e.target.value)} required />
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="new-email">Email</Label>
                   <Input id="new-email" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />

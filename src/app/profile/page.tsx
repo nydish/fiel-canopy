@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent, useEffect } from "react";
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Edit, LogOut, MessageSquarePlus, User } from "lucide-react";
-import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth } from "@/firebase";
+import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth, useDoc } from "@/firebase";
 import { collection, doc, updateDoc } from "firebase/firestore";
 import { updateProfile, signOut } from "firebase/auth";
 import { PostCard } from "@/components/post-card";
@@ -65,17 +65,26 @@ export default function ProfilePage() {
     if (!firestore || !user) return null;
     return doc(firestore, "users", user.uid);
   }, [firestore, user]);
-  // For now, we assume the user object from useUser() has what we need.
-  // If we store more data in the /users/{userId} doc like a bio, we would use useDoc here.
-  // const { data: userProfile } = useDoc(userProfileRef);
+  const { data: userProfile } = useDoc(userProfileRef);
 
   const [formState, setFormState] = useState({
     displayName: "",
-    bio: "", // Assuming bio is stored in your user profile document
+    bio: "",
     avatarFile: null as File | null,
     avatarPreview: "",
   });
   
+  useEffect(() => {
+    if (user && userProfile) {
+        setFormState(prev => ({
+            ...prev,
+            displayName: user.displayName || userProfile.username || "",
+            bio: userProfile.bio || "",
+            avatarPreview: user.photoURL || userProfile.avatarUrl || ""
+        }));
+    }
+  }, [user, userProfile]);
+
   const handleSignOut = async () => {
     if (auth) {
       await signOut(auth);
@@ -100,25 +109,29 @@ export default function ProfilePage() {
 
      let newAvatarUrl = user.photoURL;
 
-     // NOTE: In a real app, you would upload formState.avatarFile to Firebase Storage
-     // and get a URL. For this demo, we'll just use the local preview URL,
-     // which will not persist.
+     // In a real app, you'd upload formState.avatarFile to Firebase Storage
+     // For now, this is a placeholder. The URL will be a temporary blob URL.
      if (formState.avatarFile) {
         newAvatarUrl = formState.avatarPreview;
      }
+     
+     const displayName = formState.displayName || user.displayName;
+     const avatarUrl = newAvatarUrl || user.photoURL;
 
      try {
         // Update Firebase Auth profile
-        await updateProfile(auth.currentUser, {
-            displayName: formState.displayName,
-            photoURL: newAvatarUrl || user.photoURL,
-        });
+        if (displayName !== user.displayName || avatarUrl !== user.photoURL) {
+            await updateProfile(auth.currentUser, {
+                displayName: displayName,
+                photoURL: avatarUrl,
+            });
+        }
 
         // Update Firestore user document
         const userDocRef = doc(firestore, 'users', user.uid);
         await updateDoc(userDocRef, {
-            username: formState.displayName,
-            avatarUrl: newAvatarUrl || user.photoURL,
+            username: displayName,
+            avatarUrl: avatarUrl,
             bio: formState.bio
         });
         
@@ -135,12 +148,11 @@ export default function ProfilePage() {
   // Reset form state when dialog opens
   const onOpenChange = (open: boolean) => {
     if (open && user) {
-      // In a real app, you'd fetch the bio from your Firestore `users` collection doc
       setFormState({
-        displayName: user.displayName || "",
-        bio: "No bio yet.", // Placeholder
+        displayName: userProfile?.username || user.displayName || "",
+        bio: userProfile?.bio || "",
         avatarFile: null,
-        avatarPreview: user.photoURL || "",
+        avatarPreview: userProfile?.avatarUrl || user.photoURL || "",
       });
     }
     setIsDialogOpen(open);
@@ -155,7 +167,6 @@ export default function ProfilePage() {
   }
 
   if (!user) {
-     // This shouldn't happen if redirects are set up, but it's a good fallback.
     return (
          <div className="flex min-h-screen flex-col items-center justify-center text-center p-4">
             <h2 className="text-2xl font-bold mb-4">Access Denied</h2>
@@ -179,7 +190,7 @@ export default function ProfilePage() {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="flex items-center gap-2 p-1 h-auto rounded-full">
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src={user.photoURL || undefined} alt={user.displayName || ""} />
+                  <AvatarImage src={user.photoURL || userProfile?.avatarUrl || undefined} alt={user.displayName || ""} />
                   <AvatarFallback>{user.displayName ? user.displayName.charAt(0).toUpperCase() : <User />}</AvatarFallback>
                 </Avatar>
                 <span className="font-semibold hidden sm:inline">Profile</span>
@@ -206,13 +217,13 @@ export default function ProfilePage() {
         <Card className="border-border">
           <CardContent className="p-6 flex items-center gap-6">
             <Avatar className="h-20 w-20">
-              <AvatarImage src={user.photoURL || undefined} alt={user.displayName || ""} data-ai-hint="profile picture" />
+              <AvatarImage src={user.photoURL || userProfile?.avatarUrl || undefined} alt={user.displayName || ""} data-ai-hint="profile picture" />
               <AvatarFallback className="text-3xl">{user.displayName ? user.displayName.charAt(0).toUpperCase() : <User />}</AvatarFallback>
             </Avatar>
             <div className="flex-1">
               <h2 className="text-2xl font-bold text-primary-foreground">{user.displayName || "New User"}</h2>
               <p className="text-muted-foreground">{user.email}</p>
-              <p className="mt-2 text-sm">{"No bio yet."}</p>
+              <p className="mt-2 text-sm">{userProfile?.bio || "No bio yet."}</p>
               <p className="mt-1 text-sm text-primary">{posts?.length ?? 0} post(s)</p>
             </div>
             <Dialog open={isDialogOpen} onOpenChange={onOpenChange}>
@@ -291,5 +302,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    
