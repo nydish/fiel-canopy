@@ -7,9 +7,15 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
 import { getFirestore } from 'firebase-admin/firestore';
 import { initializeApp, getApps, App } from 'firebase-admin/app';
+import { 
+    UpdateUserContentInput, 
+    UpdateUserContentInputSchema, 
+    UpdateUserContentOutput, 
+    UpdateUserContentOutputSchema 
+} from '@/ai/schemas';
+
 
 // Initialize Firebase Admin SDK if not already initialized
 let adminApp: App;
@@ -20,26 +26,6 @@ if (!getApps().length) {
 }
 
 const db = getFirestore(adminApp);
-
-export const UpdateUserContentInputSchema = z.object({
-  userId: z.string().describe('The ID of the user whose content needs to be updated.'),
-  newUsername: z.string().describe('The new username to apply to all content.'),
-  newAvatarUrl: z.string().describe('The new avatar URL to apply to all content.'),
-});
-export type UpdateUserContentInput = z.infer<typeof UpdateUserContentInputSchema>;
-
-export const UpdateUserContentOutputSchema = z.object({
-  success: z.boolean(),
-  postsUpdated: z.number(),
-  commentsUpdated: z.number(),
-});
-export type UpdateUserContentOutput = z.infer<typeof UpdateUserContentOutputSchema>;
-
-
-async function updateUserContent(input: UpdateUserContentInput): Promise<UpdateUserContentOutput> {
-    return updateUserContentFlow(input);
-}
-
 
 const updateUserContentFlow = ai.defineFlow(
   {
