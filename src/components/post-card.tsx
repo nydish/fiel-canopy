@@ -95,13 +95,30 @@ export function PostCard({ post }: { post: any }) {
         navigator.clipboard.writeText(post.suggestedResponse);
         toast({ title: "Copied to Clipboard!" });
     }
-    const handleShare = () => {
-        if (navigator.share) {
-            navigator.share({ title: "Check out this advice from SheSays!", text: `She said: "${post.messageText}"\n\nTry saying this: "${post.suggestedResponse}"`});
-        } else {
-            toast({ title: "Share not supported on this browser."});
+    
+    const handleShare = async () => {
+        const shareText = `She said: "${post.messageText}"\n\nTry saying this: "${post.suggestedResponse}"`;
+        
+        try {
+            // Always copy to clipboard as a reliable fallback
+            await navigator.clipboard.writeText(shareText);
+
+            if (navigator.share) {
+                await navigator.share({
+                    title: "Check out this advice from SheSays!",
+                    text: shareText,
+                });
+            } else {
+                // If navigator.share is not available, the text is already in the clipboard.
+                toast({ title: "Copied to Clipboard!", description: "Share functionality is not supported on this browser." });
+            }
+        } catch (error) {
+             // This can happen if the user dismisses the share dialog, etc.
+            console.info('Share action was cancelled or failed', error);
+             // Still, let them know it was copied.
+            toast({ title: "Copied to Clipboard!" });
         }
-    }
+    };
 
 
     return (
