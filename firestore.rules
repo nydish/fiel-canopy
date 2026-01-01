@@ -24,12 +24,12 @@ service cloud.firestore {
     // POSTS collection
     // Any signed-in user can create a post.
     // Any user (even unauthenticated) can read posts.
-    // Only the owner of the post can update or delete it, but any signed-in user can update like/comment counts.
+    // Only the owner of the post can update or delete it.
+    // Like and comment counts are updated via transactions, so the update rule is simplified.
     match /posts/{postId} {
       allow get, list: if true; // Publicly readable
       allow create: if isSignedIn();
-      // Allow updates for like/comment counts by any signed-in user, or content updates by owner
-      allow update: if isSignedIn() && (request.auth.uid == resource.data.userId || request.writeFields.includes('likeCount') || request.writeFields.includes('commentCount'));
+      allow update: if isSignedIn() && request.auth.uid == resource.data.userId;
       allow delete: if isSignedIn() && request.auth.uid == resource.data.userId;
 
         // LIKES subcollection
@@ -38,9 +38,10 @@ service cloud.firestore {
         // Users can only delete their own like.
         match /likes/{userId} {
             allow get: if isSignedIn();
-            allow list: if isSignedIn();
-            allow create: if isOwner(userId);
-            allow delete: if isOwner(userId);
+            allow list: if isSignedIn(); // Allow listing likes
+            allow create: if isOwner(userId) // The user ID must match the creator's ID
+                         && request.resource.data.userId == request.auth.uid;
+            allow delete: if isOwner(userId); // Only the user who created the like can delete it
         }
 
         // COMMENTS subcollection
@@ -49,7 +50,8 @@ service cloud.firestore {
         // Only the owner of a comment can update or delete it.
         match /comments/{commentId} {
             allow get, list: if true;
-            allow create: if isSignedIn();
+            allow create: if isSignedIn() 
+                         && request.resource.data.userId == request.auth.uid;
             allow update, delete: if isSignedIn() && request.auth.uid == resource.data.userId;
         }
     }
