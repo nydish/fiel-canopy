@@ -1,8 +1,22 @@
+
 [
   {
-    "origin": ["https://6000-firebase-studio-1756473435862.cluster-pgviq6mvsncnqxx6kr7pbz65v6.cloudworkstations.dev"],
-    "method": ["GET", "POST", "PUT", "HEAD", "DELETE"],
-    "responseHeader": ["Content-Type", "Authorization", "x-goog-resumable"],
+    "origin": [
+      "https://shesays.us",
+      "https://6000-firebase-studio-1756473435862.cluster-pgviq6mvsncnqxx6kr7pbz65v6.cloudworkstations.dev",
+      "http://localhost:9002"
+    ],
+    "method": [
+      "GET",
+      "HEAD",
+      "PUT",
+      "POST",
+      "DELETE"
+    ],
+    "responseHeader": [
+      "Content-Type",
+      "Access-Control-Allow-Origin"
+    ],
     "maxAgeSeconds": 3600
   }
 ]
