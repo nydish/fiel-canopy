@@ -16,14 +16,13 @@ let adminApp: App;
 if (!getApps().length) {
   // Pass the storageBucket to the initialization
   adminApp = initializeApp({
-    storageBucket: 'shesays-xhgrh.appspot.com'
+    storageBucket: 'shesays-xhgrh.firebasestorage.app'
   });
 } else {
   adminApp = getApps()[0];
 }
 
 const storage = getStorage(adminApp);
-// Now we can get the default bucket without specifying the name again.
 const bucket = storage.bucket();
 
 export const uploadAvatarFlow = ai.defineFlow(
