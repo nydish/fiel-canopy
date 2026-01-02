@@ -24,7 +24,7 @@ import { ai } from '@/ai/genkit';
 let adminApp: App;
 if (!getApps().length) {
     adminApp = initializeApp({
-        storageBucket: 'shesaysavatars'
+        storageBucket: 'avatarbucket-01'
     });
 } else {
     adminApp = getApps()[0];
