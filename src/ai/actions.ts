@@ -13,9 +13,12 @@ import {
     UpdateUserContentInput, 
     UpdateUserContentInputSchema, 
     UpdateUserContentOutput, 
-    UpdateUserContentOutputSchema 
+    UpdateUserContentOutputSchema,
+    UploadAvatarInput,
+    UploadAvatarOutput,
+    uploadAvatarFlow
 } from '@/ai/schemas';
-
+import { getStorage } from 'firebase-admin/storage';
 
 // Initialize Firebase Admin SDK if not already initialized
 let adminApp: App;
@@ -26,6 +29,7 @@ if (!getApps().length) {
 }
 
 const db = getFirestore(adminApp);
+const storage = getStorage(adminApp);
 
 const updateUserContentFlow = ai.defineFlow(
   {
@@ -90,4 +94,10 @@ export async function updateUserContentAction(input: UpdateUserContentInput): Pr
         postsUpdated: -1, // Indicates "in progress"
         commentsUpdated: -1,
     }
+}
+
+
+// Export the server action for uploading the avatar
+export async function uploadAvatarAction(input: UploadAvatarInput): Promise<UploadAvatarOutput> {
+    return uploadAvatarFlow(input);
 }
