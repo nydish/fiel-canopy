@@ -23,7 +23,9 @@ import { uploadAvatarFlow } from '@/ai/flows/upload-avatar';
 // Initialize Firebase Admin SDK if not already initialized
 let adminApp: App;
 if (!getApps().length) {
-    adminApp = initializeApp();
+    adminApp = initializeApp({
+        storageBucket: 'shesays-xhgrh.appspot.com'
+    });
 } else {
     adminApp = getApps()[0];
 }

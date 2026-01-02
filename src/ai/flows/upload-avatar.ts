@@ -14,14 +14,17 @@ import { UploadAvatarInputSchema, UploadAvatarOutputSchema } from '@/ai/schemas'
 // Initialize Firebase Admin SDK
 let adminApp: App;
 if (!getApps().length) {
-  adminApp = initializeApp();
+  // Pass the storageBucket to the initialization
+  adminApp = initializeApp({
+    storageBucket: 'shesays-xhgrh.appspot.com'
+  });
 } else {
   adminApp = getApps()[0];
 }
 
 const storage = getStorage(adminApp);
-// Explicitly specify the bucket name to avoid "Bucket not found" errors on the server.
-const bucket = storage.bucket('shesays-xhgrh.appspot.com');
+// Now we can get the default bucket without specifying the name again.
+const bucket = storage.bucket();
 
 export const uploadAvatarFlow = ai.defineFlow(
   {
