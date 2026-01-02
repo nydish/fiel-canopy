@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Edit, LogOut, MessageSquarePlus, User, Heart, MessageSquare } from "lucide-react";
 import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth, useDoc, useStorage } from "@/firebase";
-import { collection, doc, updateDoc, query, orderBy, writeBatch } from "firebase/firestore";
+import { collection, doc, updateDoc, query, orderBy, writeBatch, collectionGroup, getDocs, where } from "firebase/firestore";
 import { updateProfile, signOut } from "firebase/auth";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { PostCard } from "@/components/post-card";
@@ -202,15 +202,15 @@ export default function ProfilePage() {
         // 4. Update existing posts and comments in a batch
         const batch = writeBatch(firestore);
         
-        const postsQuery = query(collection(firestore, 'posts'), where => where('userId', '==', user.uid));
-        const postsSnapshot = await getDocs(postsQuery);
-        postsSnapshot.forEach(doc => {
+        const userPostsQuery = query(collection(firestore, 'posts'), where('userId', '==', user.uid));
+        const userPostsSnapshot = await getDocs(userPostsQuery);
+        userPostsSnapshot.forEach(doc => {
             batch.update(doc.ref, { username: newUsername, avatarUrl: newAvatarUrl });
         });
 
-        const commentsQuery = query(collectionGroup(firestore, 'comments'), where => where('userId', '==', user.uid));
-        const commentsSnapshot = await getDocs(commentsQuery);
-        commentsSnapshot.forEach(doc => {
+        const userCommentsQuery = query(collectionGroup(firestore, 'comments'), where('userId', '==', user.uid));
+        const userCommentsSnapshot = await getDocs(userCommentsQuery);
+        userCommentsSnapshot.forEach(doc => {
             batch.update(doc.ref, { username: newUsername, avatarUrl: newAvatarUrl });
         });
         
