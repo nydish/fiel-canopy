@@ -8,7 +8,7 @@
 
 import { ai } from '@/ai/genkit';
 import { getFirestore } from 'firebase-admin/firestore';
-import { initializeApp, getApps, App } from 'firebase-admin/app';
+import { initializeApp, getApps, App, cert } from 'firebase-admin/app';
 import { 
     UpdateUserContentInput, 
     UpdateUserContentInputSchema, 
@@ -21,15 +21,19 @@ import { uploadAvatarFlow } from '@/ai/flows/upload-avatar';
 
 
 // Initialize Firebase Admin SDK if not already initialized
-// This is used for batch-updating user content (posts, comments)
+// This is used for batch-updating user content (posts, comments) and server-side uploads
 let adminApp: App;
 if (!getApps().length) {
-    adminApp = initializeApp();
+    // When running in a Google Cloud environment, the SDK can auto-discover credentials.
+    // We only need to provide the storage bucket.
+    adminApp = initializeApp({
+        storageBucket: 'shesays-xhgrh.appspot.com'
+    });
 } else {
     adminApp = getApps()[0];
 }
 
-const db = getFirestore(adminApp);
+export const adminDb = getFirestore(adminApp);
 
 const updateUserContentFlow = ai.defineFlow(
   {
@@ -38,13 +42,13 @@ const updateUserContentFlow = ai.defineFlow(
     outputSchema: UpdateUserContentOutputSchema,
   },
   async ({ userId, newUsername, newAvatarUrl }) => {
-    const batch = db.batch();
+    const batch = adminDb.batch();
     let postsUpdated = 0;
     let commentsUpdated = 0;
 
     try {
       // 1. Update all posts created by the user in the main 'posts' collection
-      const postsQuery = db.collection('posts').where('userId', '==', userId);
+      const postsQuery = adminDb.collection('posts').where('userId', '==', userId);
       const postsSnapshot = await postsQuery.get();
       postsSnapshot.forEach(doc => {
         batch.update(doc.ref, { username: newUsername, avatarUrl: newAvatarUrl });
@@ -52,7 +56,7 @@ const updateUserContentFlow = ai.defineFlow(
       });
       
       // 2. Update all comments made by the user
-      const commentsQuery = db.collectionGroup('comments').where('userId', '==', userId);
+      const commentsQuery = adminDb.collectionGroup('comments').where('userId', '==', userId);
       const commentsSnapshot = await commentsQuery.get();
       commentsSnapshot.forEach(doc => {
         batch.update(doc.ref, { username: newUsername, avatarUrl: newAvatarUrl });
@@ -99,5 +103,6 @@ export async function updateUserContentAction(input: UpdateUserContentInput): Pr
 
 // Export the server action for uploading the avatar
 export async function uploadAvatarAction(input: UploadAvatarInput): Promise<UploadAvatarOutput> {
-    return uploadAvatarFlow(input);
+    // Pass the initialized admin app to the flow
+    return uploadAvatarFlow({ ...input, adminApp });
 }

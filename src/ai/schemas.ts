@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { App } from 'firebase-admin/app';
 
 export const UpdateUserContentInputSchema = z.object({
   userId: z.string().describe('The ID of the user whose content needs to be updated.'),
@@ -20,6 +21,7 @@ export const UploadAvatarInputSchema = z.object({
   fileName: z.string().describe('The name of the file to upload.'),
   contentType: z.string().describe('The MIME type of the file.'),
   dataBase64: z.string().describe('The Base64-encoded file data.'),
+  adminApp: z.custom<App>(), // Add adminApp to schema
 });
 export type UploadAvatarInput = z.infer<typeof UploadAvatarInputSchema>;
 
