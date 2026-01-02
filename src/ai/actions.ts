@@ -8,27 +8,19 @@
 
 import { ai } from '@/ai/genkit';
 import { getFirestore } from 'firebase-admin/firestore';
-import { initializeApp, getApps, App, cert } from 'firebase-admin/app';
+import { initializeApp, getApps, App } from 'firebase-admin/app';
 import { 
     UpdateUserContentInput, 
     UpdateUserContentInputSchema, 
     UpdateUserContentOutput, 
     UpdateUserContentOutputSchema,
-    UploadAvatarInput,
-    UploadAvatarOutput
 } from '@/ai/schemas';
-import { uploadAvatarFlow } from '@/ai/flows/upload-avatar';
-
 
 // Initialize Firebase Admin SDK if not already initialized
-// This is used for batch-updating user content (posts, comments) and server-side uploads
+// This is used for batch-updating user content (posts, comments)
 let adminApp: App;
 if (!getApps().length) {
-    // When running in a Google Cloud environment, the SDK can auto-discover credentials.
-    // We only need to provide the storage bucket.
-    adminApp = initializeApp({
-        storageBucket: 'shesays-xhgrh.appspot.com'
-    });
+    adminApp = initializeApp();
 } else {
     adminApp = getApps()[0];
 }
@@ -100,9 +92,4 @@ export async function updateUserContentAction(input: UpdateUserContentInput): Pr
     }
 }
 
-
-// Export the server action for uploading the avatar
-export async function uploadAvatarAction(input: UploadAvatarInput): Promise<UploadAvatarOutput> {
-    // Pass the initialized admin app to the flow
-    return uploadAvatarFlow({ ...input, adminApp });
-}
+    
