@@ -15,10 +15,10 @@ import {
     UpdateUserContentOutput, 
     UpdateUserContentOutputSchema,
     UploadAvatarInput,
-    UploadAvatarOutput,
-    uploadAvatarFlow
+    UploadAvatarOutput
 } from '@/ai/schemas';
-import { getStorage } from 'firebase-admin/storage';
+import { uploadAvatarFlow } from '@/ai/flows/upload-avatar';
+
 
 // Initialize Firebase Admin SDK if not already initialized
 let adminApp: App;
@@ -29,7 +29,6 @@ if (!getApps().length) {
 }
 
 const db = getFirestore(adminApp);
-const storage = getStorage(adminApp);
 
 const updateUserContentFlow = ai.defineFlow(
   {
