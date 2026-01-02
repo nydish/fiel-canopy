@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, type ChangeEvent, useEffect } from "react";
@@ -13,16 +12,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Edit, LogOut, MessageSquarePlus, User, Heart, MessageSquare } from "lucide-react";
-import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth, useDoc } from "@/firebase";
-import { collection, doc, updateDoc, query, orderBy } from "firebase/firestore";
+import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth, useDoc, useStorage } from "@/firebase";
+import { collection, doc, updateDoc, query, orderBy, writeBatch } from "firebase/firestore";
 import { updateProfile, signOut } from "firebase/auth";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { PostCard } from "@/components/post-card";
 import { AnalysisSkeleton } from "@/components/analysis-skeleton";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDistanceToNow } from "date-fns";
-import { updateUserContentAction, uploadAvatarAction } from "@/ai/actions";
+import { v4 as uuidv4 } from 'uuid';
 
 
 function SheSaysLogo() {
@@ -82,21 +82,11 @@ function CommentCard({ comment }: { comment: any }) {
     )
 }
 
-// Helper to convert file to data URI
-const fileToDataUri = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-    });
-};
-
-
 export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const firestore = useFirestore();
+  const storage = useStorage();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -169,67 +159,65 @@ export default function ProfilePage() {
   };
 
   const handleSaveChanges = async () => {
-     if (!user || !auth) return;
+     if (!user || !auth || !firestore || !storage) return;
      if (!auth.currentUser) {
         toast({ variant: "destructive", title: "Authentication Error", description: "Could not verify user. Please sign in again." });
         return;
      }
 
      setIsSaving(true);
+     toast({ title: "Saving profile...", description: "Please wait." });
      
-     const userUpdateData = {
-        username: formState.displayName || user.displayName || "Anonymous",
-        bio: formState.bio,
-        avatarUrl: user.photoURL || userProfile?.avatarUrl || "",
-     };
+     let newAvatarUrl = user.photoURL || userProfile?.avatarUrl || "";
 
      try {
-        // 1. If there's a new avatar file, upload it via the server-side action
+        // 1. If there's a new avatar file, upload it directly from the client
         if (formState.avatarFile) {
             toast({ title: "Uploading Avatar...", description: "Please wait while we upload your new picture." });
             
             const file = formState.avatarFile;
-            const fileDataUri = await fileToDataUri(file);
+            const filePath = `avatars/${user.uid}/${uuidv4()}-${file.name}`;
+            const storageRef = ref(storage, filePath);
 
-            const uploadResult = await uploadAvatarAction({
-                userId: user.uid,
-                fileDataUri,
-                fileName: file.name,
-                contentType: file.type,
-            });
-
-            if (uploadResult.success && uploadResult.downloadUrl) {
-                userUpdateData.avatarUrl = uploadResult.downloadUrl;
-            } else {
-                throw new Error(uploadResult.error || "Avatar upload failed on the server.");
-            }
+            const snapshot = await uploadBytes(storageRef, file);
+            newAvatarUrl = await getDownloadURL(snapshot.ref);
         }
 
-        // 2. Update Firebase Auth profile with final data
+        const newUsername = formState.displayName || user.displayName || "Anonymous";
+
+        // 2. Update Firebase Auth profile
         await updateProfile(auth.currentUser, { 
-            displayName: userUpdateData.username,
-            photoURL: userUpdateData.avatarUrl
+            displayName: newUsername,
+            photoURL: newAvatarUrl
         });
 
-        // 3. Update Firestore user document with final data
+        // 3. Update Firestore user document
         const userDocRef = doc(firestore, 'users', user.uid);
         await updateDoc(userDocRef, {
-            username: userUpdateData.username,
-            bio: userUpdateData.bio,
-            avatarUrl: userUpdateData.avatarUrl,
+            username: newUsername,
+            bio: formState.bio,
+            avatarUrl: newAvatarUrl,
         });
 
-        // 4. Trigger background flow to update all user content with final data (non-blocking)
-        await updateUserContentAction({
-            userId: user.uid,
-            newUsername: userUpdateData.username,
-            newAvatarUrl: userUpdateData.avatarUrl,
+        // 4. Update existing posts and comments in a batch
+        const batch = writeBatch(firestore);
+        
+        const postsQuery = query(collection(firestore, 'posts'), where => where('userId', '==', user.uid));
+        const postsSnapshot = await getDocs(postsQuery);
+        postsSnapshot.forEach(doc => {
+            batch.update(doc.ref, { username: newUsername, avatarUrl: newAvatarUrl });
+        });
+
+        const commentsQuery = query(collectionGroup(firestore, 'comments'), where => where('userId', '==', user.uid));
+        const commentsSnapshot = await getDocs(commentsQuery);
+        commentsSnapshot.forEach(doc => {
+            batch.update(doc.ref, { username: newUsername, avatarUrl: newAvatarUrl });
         });
         
-        toast({ title: "Profile Updated", description: "Your changes have been saved. Content will update in the background." });
-        setIsDialogOpen(false);
+        await batch.commit();
         
-        // 5. Force a refresh to show latest user data from server
+        toast({ title: "Profile Updated", description: "Your changes have been saved." });
+        setIsDialogOpen(false);
         router.refresh();
 
      } catch (error) {
@@ -423,5 +411,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    

@@ -14,21 +14,3 @@ export const UpdateUserContentOutputSchema = z.object({
   commentsUpdated: z.number(),
 });
 export type UpdateUserContentOutput = z.infer<typeof UpdateUserContentOutputSchema>;
-
-
-// Schema for uploading a new avatar
-export const UploadAvatarInputSchema = z.object({
-    userId: z.string(),
-    fileDataUri: z.string().describe("A base64 encoded data URI of the image file."),
-    fileName: z.string(),
-    contentType: z.string(),
-});
-export type UploadAvatarInput = z.infer<typeof UploadAvatarInputSchema>;
-
-export const UploadAvatarOutputSchema = z.object({
-    success: z.boolean(),
-    downloadUrl: z.string().optional(),
-    error: z.string().optional(),
-});
-export type UploadAvatarOutput = z.infer<typeof UploadAvatarOutputSchema>;
-    
