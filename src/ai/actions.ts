@@ -1,31 +1,38 @@
 'use server';
 
 /**
- * @fileOverview A flow to update all of a user's content (posts, comments) with new profile information.
- * This is designed to be triggered after a user updates their profile.
- * IMPORTANT: This file uses firebase-admin and should only be imported in server-side contexts.
+ * @fileOverview Server actions for background tasks and client-server communication.
+ * This file uses firebase-admin and should only be imported in server-side contexts.
  */
 
-import { ai } from '@/ai/genkit';
-import { getFirestore } from 'firebase-admin/firestore';
 import { initializeApp, getApps, App } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import { 
     UpdateUserContentInput, 
     UpdateUserContentInputSchema, 
     UpdateUserContentOutput, 
     UpdateUserContentOutputSchema,
+    UploadAvatarInput,
+    UploadAvatarOutput
 } from '@/ai/schemas';
+import { uploadAvatarFlow } from '@/ai/flows/upload-avatar';
+import { ai } from '@/ai/genkit';
+
 
 // Initialize Firebase Admin SDK if not already initialized
-// This is used for batch-updating user content (posts, comments)
 let adminApp: App;
 if (!getApps().length) {
-    adminApp = initializeApp();
+    adminApp = initializeApp({
+        storageBucket: 'shesaysavatars'
+    });
 } else {
     adminApp = getApps()[0];
 }
 
 export const adminDb = getFirestore(adminApp);
+export const adminStorage = getStorage(adminApp);
+
 
 const updateUserContentFlow = ai.defineFlow(
   {
@@ -55,9 +62,6 @@ const updateUserContentFlow = ai.defineFlow(
         commentsUpdated++;
       });
       
-      // Also update the denormalized copies in user's private collections if they exist
-      // This part can be extended if more denormalization is used.
-      
       await batch.commit();
       
       return {
@@ -68,7 +72,6 @@ const updateUserContentFlow = ai.defineFlow(
 
     } catch (error) {
       console.error('Error updating user content in flow:', error);
-      // Don't throw, just return a failure state
       return {
         success: false,
         postsUpdated: 0,
@@ -79,17 +82,19 @@ const updateUserContentFlow = ai.defineFlow(
 );
 
 
-// Server action wrapper
+// Server action wrapper for updating user content
 export async function updateUserContentAction(input: UpdateUserContentInput): Promise<UpdateUserContentOutput> {
     console.log("Kicking off user content update...");
-    // We don't await this, we want it to run in the background
     updateUserContentFlow(input);
-    // Return immediately so the client isn't blocked
     return {
         success: true,
-        postsUpdated: -1, // Indicates "in progress"
+        postsUpdated: -1, 
         commentsUpdated: -1,
     }
 }
 
-    
+// Server action wrapper for uploading an avatar
+export async function uploadAvatarAction(input: UploadAvatarInput): Promise<UploadAvatarOutput> {
+    console.log("Kicking off avatar upload...");
+    return await uploadAvatarFlow(input);
+}

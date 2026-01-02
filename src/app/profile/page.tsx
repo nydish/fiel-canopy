@@ -13,18 +13,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Edit, LogOut, MessageSquarePlus, User, Heart, MessageSquare } from "lucide-react";
-import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth, useDoc, useStorage } from "@/firebase";
+import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth, useDoc } from "@/firebase";
 import { collection, doc, updateDoc, query, orderBy } from "firebase/firestore";
 import { updateProfile, signOut } from "firebase/auth";
-import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
-import { v4 as uuidv4 } from 'uuid';
 import { PostCard } from "@/components/post-card";
 import { AnalysisSkeleton } from "@/components/analysis-skeleton";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDistanceToNow } from "date-fns";
-import { updateUserContentAction } from "@/ai/actions";
+import { updateUserContentAction, uploadAvatarAction } from "@/ai/actions";
 
 
 function SheSaysLogo() {
@@ -84,11 +82,21 @@ function CommentCard({ comment }: { comment: any }) {
     )
 }
 
+// Helper to convert file to data URI
+const fileToDataUri = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+};
+
+
 export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const firestore = useFirestore();
-  const storage = useStorage();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -161,7 +169,7 @@ export default function ProfilePage() {
   };
 
   const handleSaveChanges = async () => {
-     if (!user || !auth || !firestore || !storage) return;
+     if (!user || !auth) return;
      if (!auth.currentUser) {
         toast({ variant: "destructive", title: "Authentication Error", description: "Could not verify user. Please sign in again." });
         return;
@@ -176,17 +184,25 @@ export default function ProfilePage() {
      };
 
      try {
-        // 1. If there's a new avatar file, upload it via the client-side SDK
+        // 1. If there's a new avatar file, upload it via the server-side action
         if (formState.avatarFile) {
             toast({ title: "Uploading Avatar...", description: "Please wait while we upload your new picture." });
             
             const file = formState.avatarFile;
-            const filePath = `avatars/${user.uid}/${uuidv4()}-${file.name}`;
-            const fileRef = storageRef(storage, filePath);
+            const fileDataUri = await fileToDataUri(file);
 
-            const snapshot = await uploadBytes(fileRef, file);
-            const downloadUrl = await getDownloadURL(snapshot.ref);
-            userUpdateData.avatarUrl = downloadUrl;
+            const uploadResult = await uploadAvatarAction({
+                userId: user.uid,
+                fileDataUri,
+                fileName: file.name,
+                contentType: file.type,
+            });
+
+            if (uploadResult.success && uploadResult.downloadUrl) {
+                userUpdateData.avatarUrl = uploadResult.downloadUrl;
+            } else {
+                throw new Error(uploadResult.error || "Avatar upload failed on the server.");
+            }
         }
 
         // 2. Update Firebase Auth profile with final data
@@ -218,7 +234,8 @@ export default function ProfilePage() {
 
      } catch (error) {
         console.error("Error updating profile:", error);
-        toast({ variant: "destructive", title: "Update Failed", description: "Could not save your changes. Please check permissions and try again." });
+        const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
+        toast({ variant: "destructive", title: "Update Failed", description: `Could not save your changes. Reason: ${errorMessage}` });
      } finally {
         setIsSaving(false);
      }
