@@ -37,6 +37,7 @@ const internalUploadAvatarFlow = ai.defineFlow(
         try {
             const adminApp = getInitializedAdminApp();
             const adminStorage = getStorage(adminApp);
+            const bucketName = 'avatarbucket-01';
             const bucket = adminStorage.bucket();
 
             // Decode the Base64 data URI
@@ -57,12 +58,13 @@ const internalUploadAvatarFlow = ai.defineFlow(
                 },
             });
 
-            // Make the file public to get a download URL
-            await file.makePublic();
+            // With uniform bucket-level access, we don't call makePublic().
+            // We construct the URL manually.
+            const downloadUrl = `https://storage.googleapis.com/${bucketName}/${filePath}`;
 
             return {
                 success: true,
-                downloadUrl: file.publicUrl(),
+                downloadUrl: downloadUrl,
             };
         } catch (error) {
             console.error('Error uploading avatar in flow:', error);
