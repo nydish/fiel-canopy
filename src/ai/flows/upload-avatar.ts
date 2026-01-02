@@ -20,7 +20,8 @@ if (!getApps().length) {
 }
 
 const storage = getStorage(adminApp);
-const bucket = storage.bucket();
+// Explicitly specify the bucket name to avoid "Bucket not found" errors on the server.
+const bucket = storage.bucket('shesays-xhgrh.appspot.com');
 
 export const uploadAvatarFlow = ai.defineFlow(
   {
