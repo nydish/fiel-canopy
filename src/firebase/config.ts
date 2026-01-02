@@ -1,8 +1,8 @@
 export const firebaseConfig = {
-  "projectId": "shesays-xhgrh",
+  "projectId": "shesays-483104",
   "appId": "1:578517686851:web:4c84245518e96df7cf92f6",
   "apiKey": "AIzaSyAsOscdh7fKQMXstluc04-6TnILb8qJjCw",
-  "authDomain": "shesays-xhgrh.firebaseapp.com",
+  "authDomain": "shesays-483104.firebaseapp.com",
   "storageBucket": "avatarbucket-01",
   "measurementId": "",
   "messagingSenderId": "578517686851"

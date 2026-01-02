@@ -5,7 +5,7 @@
  * This file uses firebase-admin and should only be imported in server-side contexts.
  */
 
-import { initializeApp, getApps, App } from 'firebase-admin/app';
+import { initializeApp, getApps, App, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { 
@@ -21,17 +21,15 @@ import { ai } from '@/ai/genkit';
 
 
 // Initialize Firebase Admin SDK if not already initialized
-let adminApp: App;
-if (!getApps().length) {
-    adminApp = initializeApp({
+function getInitializedAdminApp(): App {
+    if (getApps().length) {
+        return getApps()[0];
+    }
+    return initializeApp({
+        projectId: 'shesays-483104',
         storageBucket: 'avatarbucket-01'
     });
-} else {
-    adminApp = getApps()[0];
 }
-
-export const adminDb = getFirestore(adminApp);
-export const adminStorage = getStorage(adminApp);
 
 
 const updateUserContentFlow = ai.defineFlow(
@@ -41,6 +39,8 @@ const updateUserContentFlow = ai.defineFlow(
     outputSchema: UpdateUserContentOutputSchema,
   },
   async ({ userId, newUsername, newAvatarUrl }) => {
+    const adminApp = getInitializedAdminApp();
+    const adminDb = getFirestore(adminApp);
     const batch = adminDb.batch();
     let postsUpdated = 0;
     let commentsUpdated = 0;

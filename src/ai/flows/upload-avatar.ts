@@ -7,9 +7,21 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { v4 as uuidv4 } from 'uuid';
-import { adminStorage } from '@/ai/actions'; // Import the initialized admin storage
+import { initializeApp, getApps, App } from 'firebase-admin/app';
+import { getStorage } from 'firebase-admin/storage';
 import { UploadAvatarInputSchema, UploadAvatarOutputSchema } from '@/ai/schemas';
 import type { UploadAvatarInput, UploadAvatarOutput } from '@/ai/schemas';
+
+// Initialize Firebase Admin SDK if not already initialized
+function getInitializedAdminApp(): App {
+    if (getApps().length) {
+        return getApps()[0];
+    }
+    return initializeApp({
+        projectId: 'shesays-483104',
+        storageBucket: 'avatarbucket-01'
+    });
+}
 
 export async function uploadAvatarFlow(input: UploadAvatarInput): Promise<UploadAvatarOutput> {
     return internalUploadAvatarFlow(input);
@@ -23,6 +35,8 @@ const internalUploadAvatarFlow = ai.defineFlow(
     },
     async ({ userId, fileDataUri, fileName, contentType }) => {
         try {
+            const adminApp = getInitializedAdminApp();
+            const adminStorage = getStorage(adminApp);
             const bucket = adminStorage.bucket();
 
             // Decode the Base64 data URI
