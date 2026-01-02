@@ -21,11 +21,10 @@ import { uploadAvatarFlow } from '@/ai/flows/upload-avatar';
 
 
 // Initialize Firebase Admin SDK if not already initialized
+// This is used for batch-updating user content (posts, comments)
 let adminApp: App;
 if (!getApps().length) {
-    adminApp = initializeApp({
-        storageBucket: 'shesays-xhgrh.appspot.com'
-    });
+    adminApp = initializeApp();
 } else {
     adminApp = getApps()[0];
 }

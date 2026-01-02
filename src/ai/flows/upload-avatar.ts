@@ -5,25 +5,9 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { getStorage } from 'firebase-admin/storage';
-import { initializeApp, getApps, App } from 'firebase-admin/app';
 import { UploadAvatarInputSchema, UploadAvatarOutputSchema } from '@/ai/schemas';
 
-// This file uses firebase-admin, ensure it's only run on the server.
-
-// Initialize Firebase Admin SDK
-let adminApp: App;
-if (!getApps().length) {
-  // Pass the storageBucket to the initialization
-  adminApp = initializeApp({
-    storageBucket: 'shesays-xhgrh.appspot.com'
-  });
-} else {
-  adminApp = getApps()[0];
-}
-
-const storage = getStorage(adminApp);
-const bucket = storage.bucket();
+const BUCKET_NAME = 'shesays-xhgrh.appspot.com';
 
 export const uploadAvatarFlow = ai.defineFlow(
   {
@@ -33,6 +17,10 @@ export const uploadAvatarFlow = ai.defineFlow(
   },
   async ({ userId, fileName, contentType, dataBase64 }) => {
     try {
+      // Get a pre-authenticated GCS client from Genkit
+      const gcs = await ai.getGoogleCloudStorage();
+      const bucket = gcs.bucket(BUCKET_NAME);
+      
       const filePath = `avatars/${userId}/${fileName}`;
       const file = bucket.file(filePath);
 
