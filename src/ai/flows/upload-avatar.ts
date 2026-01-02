@@ -16,7 +16,7 @@ let adminApp: App;
 if (!getApps().length) {
   // Pass the storageBucket to the initialization
   adminApp = initializeApp({
-    storageBucket: 'shesays-xhgrh.firebasestorage.app'
+    storageBucket: 'shesays-xhgrh.appspot.com'
   });
 } else {
   adminApp = getApps()[0];

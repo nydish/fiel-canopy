@@ -24,7 +24,7 @@ import { uploadAvatarFlow } from '@/ai/flows/upload-avatar';
 let adminApp: App;
 if (!getApps().length) {
     adminApp = initializeApp({
-        storageBucket: 'shesays-xhgrh.firebasestorage.app'
+        storageBucket: 'shesays-xhgrh.appspot.com'
     });
 } else {
     adminApp = getApps()[0];
