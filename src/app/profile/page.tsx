@@ -168,11 +168,15 @@ export default function ProfilePage() {
 
      setIsSaving(true);
      
-     let newAvatarUrl = user.photoURL || userProfile?.avatarUrl || "";
-     const newUsername = formState.displayName || user.displayName || "Anonymous";
+     // This object will hold the final state of the data to be saved.
+     const userUpdateData = {
+        username: formState.displayName || user.displayName || "Anonymous",
+        bio: formState.bio,
+        avatarUrl: user.photoURL || userProfile?.avatarUrl || "",
+     };
 
      try {
-        // 1. If there's a new avatar file, upload it to Storage
+        // 1. If there's a new avatar file, upload it to Storage and update the avatarUrl
         if (formState.avatarFile) {
             const file = formState.avatarFile;
             const filePath = `avatars/${user.uid}/${uuidv4()}-${file.name}`;
@@ -180,25 +184,24 @@ export default function ProfilePage() {
 
             toast({ title: "Uploading Avatar...", description: "Please wait while we upload your new picture." });
             await uploadBytes(fileRef, file);
-            newAvatarUrl = await getDownloadURL(fileRef);
+            userUpdateData.avatarUrl = await getDownloadURL(fileRef);
         }
 
-        // 2. Update Firebase Auth profile
+        // 2. Update Firebase Auth profile with final data
         await updateProfile(auth.currentUser, { 
-            displayName: newUsername,
-            photoURL: newAvatarUrl
+            displayName: userUpdateData.username,
+            photoURL: userUpdateData.avatarUrl
         });
 
-        // 3. Update Firestore user document
+        // 3. Update Firestore user document with final data
         const userDocRef = doc(firestore, 'users', user.uid);
-        const userUpdateData = {
-            username: newUsername,
-            bio: formState.bio,
-            avatarUrl: newAvatarUrl,
-        };
-        await updateDoc(userDocRef, userUpdateData);
+        await updateDoc(userDocRef, {
+            username: userUpdateData.username,
+            bio: userUpdateData.bio,
+            avatarUrl: userUpdateData.avatarUrl,
+        });
 
-        // 4. Trigger background flow to update all user content (non-blocking)
+        // 4. Trigger background flow to update all user content with final data (non-blocking)
         await updateUserContentAction({
             userId: user.uid,
             newUsername: userUpdateData.username,
@@ -402,4 +405,5 @@ export default function ProfilePage() {
   );
 }
 
+    
     
