@@ -4,6 +4,7 @@ import React, { useMemo, type ReactNode } from 'react';
 import { FirebaseProvider } from '@/firebase/provider';
 import { initializeFirebase } from '@/firebase';
 import { FirebaseStorage } from 'firebase/storage';
+import { Database } from 'firebase/database';
 
 interface FirebaseClientProviderProps {
   children: ReactNode;
@@ -19,7 +20,7 @@ export function FirebaseClientProvider({ children }: FirebaseClientProviderProps
     <FirebaseProvider
       firebaseApp={firebaseServices.firebaseApp}
       auth={firebaseServices.auth}
-      firestore={firebaseServices.firestore}
+      database={firebaseServices.database}
       storage={firebaseServices.storage}
     >
       {children}

@@ -1,0 +1,44 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$userId": {
+        ".read": "$userId === auth.uid",
+        ".write": "$userId === auth.uid",
+        "posts": {
+          ".read": true
+        },
+        "likedPosts": {
+          ".read": true
+        },
+        "comments": {
+          ".read": true
+        }
+      }
+    },
+    "posts": {
+      ".read": true,
+      "$postId": {
+        ".write": "auth != null && (!data.exists() || data.child('userId').val() === auth.uid)",
+        "likeCount": {
+          ".write": "auth != null"
+        },
+        "commentCount": {
+          ".write": "auth != null"
+        },
+        "likes": {
+          "$userId": {
+            ".write": "auth != null && $userId === auth.uid"
+          }
+        },
+        "comments": {
+          ".write": "auth != null",
+          "$commentId": {
+             ".write": "auth != null && (!data.exists() || data.child('userId').val() === auth.uid)"
+          }
+        }
+      }
+    }
+  }
+}

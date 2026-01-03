@@ -1,8 +1,7 @@
 
-
 "use client";
 
-import { useState, type ChangeEvent, useEffect } from "react";
+import { useState, type ChangeEvent, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -13,10 +12,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Edit, LogOut, MessageSquarePlus, User, Heart, MessageSquare } from "lucide-react";
-import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth, useDoc, useStorage } from "@/firebase";
-import { collection, doc, updateDoc, query, orderBy, writeBatch, collectionGroup, getDocs, where } from "firebase/firestore";
+import { useUser, useDatabase, useList, useObject, useMemoFirebase, useAuth, useStorage } from "@/firebase";
+import { ref, update, query, orderByChild, get, child } from "firebase/database";
 import { updateProfile, signOut } from "firebase/auth";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { PostCard } from "@/components/post-card";
 import { AnalysisSkeleton } from "@/components/analysis-skeleton";
 import { useRouter } from "next/navigation";
@@ -42,7 +41,7 @@ function SheSaysLogo() {
         className="h-6 w-6 text-primary"
       >
         <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
-        <path d="M15.8 9.2a2.5 2.5 0 0 0-3.5 0l-.3.4-.35-.3a2.42 2.42 0 1 0-3.2 3.6l3.6 3.5 3.6-3.5c1.2-1.2 1.1-2.7 .2-3.7"></path>
+        <path d="M15.8 9.2a2.5 2.5 0 0 0-3.5 0l-.3.4-.35-.3a2.42 2.42 0 1 0-3.2 3.6l3.6 3.5 3.6-3.5c1.2-1.2 1.1-2.7.2-3.7"></path>
       </svg>
       <span className="text-xl font-bold">SheSays</span>
     </div>
@@ -76,7 +75,7 @@ function CommentCard({ comment }: { comment: any }) {
                     {comment.text}
                 </blockquote>
                 <p className="text-xs text-muted-foreground mt-3">
-                    {comment.createdAt ? formatDistanceToNow(comment.createdAt.toDate(), { addSuffix: true }) : 'just now'}
+                    {comment.createdAt ? formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true }) : 'just now'}
                 </p>
             </CardContent>
         </Card>
@@ -86,7 +85,7 @@ function CommentCard({ comment }: { comment: any }) {
 export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
-  const firestore = useFirestore();
+  const db = useDatabase();
   const storage = useStorage();
   const router = useRouter();
   const { toast } = useToast();
@@ -103,30 +102,36 @@ export default function ProfilePage() {
 
   // Queries for user's data
   const userPostsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, `users/${user.uid}/posts`), orderBy('analysisTimestamp', 'desc'));
-  }, [firestore, user]);
+    if (!db || !user) return null;
+    return query(ref(db, `users/${user.uid}/posts`), orderByChild('analysisTimestamp'));
+  }, [db, user]);
 
   const likedPostsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, `users/${user.uid}/likedPosts`), orderBy('likedAt', 'desc'));
-  }, [firestore, user]);
+    if (!db || !user) return null;
+    return query(ref(db, `users/${user.uid}/likedPosts`), orderByChild('likedAt'));
+  }, [db, user]);
 
   const userCommentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, `users/${user.uid}/comments`), orderBy('createdAt', 'desc'));
-  }, [firestore, user]);
+    if (!db || !user) return null;
+    return query(ref(db, `users/${user.uid}/comments`), orderByChild('createdAt'));
+  }, [db, user]);
 
-  const { data: posts, isLoading: postsLoading } = useCollection(userPostsQuery);
-  const { data: likedPosts, isLoading: likedPostsLoading } = useCollection(likedPostsQuery);
-  const { data: comments, isLoading: commentsLoading } = useCollection(userCommentsQuery);
+  const { data: posts, isLoading: postsLoading } = useList(userPostsQuery);
+  const { data: likedPosts, isLoading: likedPostsLoading } = useList(likedPostsQuery);
+  const { data: comments, isLoading: commentsLoading } = useList(userCommentsQuery);
+  
+  // Realtime DB returns oldest first, so we reverse for display
+  const reversedPosts = useMemo(() => posts ? [...posts].reverse() : [], [posts]);
+  const reversedLikedPosts = useMemo(() => likedPosts ? [...likedPosts].reverse() : [], [likedPosts]);
+  const reversedComments = useMemo(() => comments ? [...comments].reverse() : [], [comments]);
+
 
   // User's profile data from 'users' collection
    const userProfileRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return doc(firestore, "users", user.uid);
-  }, [firestore, user]);
-  const { data: userProfile } = useDoc(userProfileRef);
+    if (!db || !user) return null;
+    return ref(db, `users/${user.uid}`);
+  }, [db, user]);
+  const { data: userProfile } = useObject(userProfileRef);
   
   useEffect(() => {
     if (user && userProfile) {
@@ -160,7 +165,7 @@ export default function ProfilePage() {
   };
 
   const handleSaveChanges = async () => {
-     if (!user || !auth || !firestore || !storage) return;
+     if (!user || !auth || !db || !storage) return;
      if (!auth.currentUser) {
         toast({ variant: "destructive", title: "Authentication Error", description: "Could not verify user. Please sign in again." });
         return;
@@ -172,54 +177,59 @@ export default function ProfilePage() {
      let newAvatarUrl = user.photoURL || userProfile?.avatarUrl || "";
 
      try {
-        // 1. If there's a new avatar file, upload it directly from the client
         if (formState.avatarFile) {
             toast({ title: "Uploading Avatar...", description: "Please wait while we upload your new picture." });
-            
             const file = formState.avatarFile;
             const filePath = `avatars/${user.uid}/${uuidv4()}-${file.name}`;
-            const storageRef = ref(storage, filePath);
-
-            const snapshot = await uploadBytes(storageRef, file);
+            const fileRef = storageRef(storage, filePath);
+            const snapshot = await uploadBytes(fileRef, file);
             newAvatarUrl = await getDownloadURL(snapshot.ref);
         }
 
         const newUsername = formState.displayName || user.displayName || "Anonymous";
 
-        // 2. Update Firebase Auth profile
         await updateProfile(auth.currentUser, { 
             displayName: newUsername,
             photoURL: newAvatarUrl
         });
 
-        // 3. Update Firestore user document
-        const userDocRef = doc(firestore, 'users', user.uid);
-        await updateDoc(userDocRef, {
-            username: newUsername,
-            bio: formState.bio,
-            avatarUrl: newAvatarUrl,
-        });
-
-        // 4. Update existing posts and comments in a batch
-        const batch = writeBatch(firestore);
+        // Prepare a multi-location update for Realtime Database
+        const updates: { [key: string]: any } = {};
         
-        const userPostsQuery = query(collection(firestore, 'posts'), where('userId', '==', user.uid));
-        const userPostsSnapshot = await getDocs(userPostsQuery);
-        userPostsSnapshot.forEach(doc => {
-            batch.update(doc.ref, { username: newUsername, avatarUrl: newAvatarUrl });
-        });
+        // 1. Update user profile
+        updates[`/users/${user.uid}/username`] = newUsername;
+        updates[`/users/${user.uid}/bio`] = formState.bio;
+        updates[`/users/${user.uid}/avatarUrl`] = newAvatarUrl;
 
-        const userCommentsQuery = query(collectionGroup(firestore, 'comments'), where('userId', '==', user.uid));
-        const userCommentsSnapshot = await getDocs(userCommentsQuery);
-        userCommentsSnapshot.forEach(doc => {
-            batch.update(doc.ref, { username: newUsername, avatarUrl: newAvatarUrl });
-        });
+        // 2. Find and update user's posts
+        const userPostsSnapshot = await get(child(ref(db), `users/${user.uid}/posts`));
+        if (userPostsSnapshot.exists()) {
+            userPostsSnapshot.forEach((postSnap) => {
+                const postId = postSnap.key;
+                updates[`/posts/${postId}/username`] = newUsername;
+                updates[`/posts/${postId}/avatarUrl`] = newAvatarUrl;
+                updates[`/users/${user.uid}/posts/${postId}/username`] = newUsername;
+                updates[`/users/${user.uid}/posts/${postId}/avatarUrl`] = newAvatarUrl;
+            });
+        }
+
+        // 3. Find and update user's comments
+        const userCommentsSnapshot = await get(child(ref(db), `users/${user.uid}/comments`));
+        if (userCommentsSnapshot.exists()) {
+             for (const commentSnap of Object.values(userCommentsSnapshot.val())) {
+                const comment = commentSnap as any;
+                updates[`/posts/${comment.postId}/comments/${comment.id}/username`] = newUsername;
+                updates[`/posts/${comment.postId}/comments/${comment.id}/avatarUrl`] = newAvatarUrl;
+                updates[`/users/${user.uid}/comments/${comment.id}/username`] = newUsername;
+                updates[`/users/${user.uid}/comments/${comment.id}/avatarUrl`] = newAvatarUrl;
+            }
+        }
         
-        await batch.commit();
+        // 4. Execute all updates atomically
+        await update(ref(db), updates);
         
         toast({ title: "Profile Updated", description: "Your changes have been saved." });
         setIsDialogOpen(false);
-        router.refresh();
 
      } catch (error) {
         console.error("Error updating profile:", error);
@@ -230,7 +240,6 @@ export default function ProfilePage() {
      }
   };
   
-  // Reset form state when dialog opens
   const onOpenChange = (open: boolean) => {
     if (open && user && userProfile) {
       setFormState({
@@ -376,10 +385,10 @@ export default function ProfilePage() {
             </TabsList>
             <TabsContent value="my-posts" className="mt-6">
                 {postsLoading && <div className="space-y-4"><AnalysisSkeleton /><AnalysisSkeleton /></div>}
-                {!postsLoading && posts && posts.length === 0 && <NoPostsMessage />}
-                {!postsLoading && posts && posts.length > 0 && (
+                {!postsLoading && reversedPosts && reversedPosts.length === 0 && <NoPostsMessage />}
+                {!postsLoading && reversedPosts && reversedPosts.length > 0 && (
                     <div className="space-y-4">
-                    {posts.map((post) => (
+                    {reversedPosts.map((post) => (
                         <PostCard key={post.id} post={post} />
                     ))}
                     </div>
@@ -387,10 +396,10 @@ export default function ProfilePage() {
             </TabsContent>
             <TabsContent value="liked-posts" className="mt-6">
                 {likedPostsLoading && <div className="space-y-4"><AnalysisSkeleton /><AnalysisSkeleton /></div>}
-                {!likedPostsLoading && likedPosts && likedPosts.length === 0 && <p className="text-center text-muted-foreground p-8">You haven't liked any posts yet.</p>}
-                {!likedPostsLoading && likedPosts && likedPosts.length > 0 && (
+                {!likedPostsLoading && reversedLikedPosts && reversedLikedPosts.length === 0 && <p className="text-center text-muted-foreground p-8">You haven't liked any posts yet.</p>}
+                {!likedPostsLoading && reversedLikedPosts && reversedLikedPosts.length > 0 && (
                     <div className="space-y-4">
-                    {likedPosts.map((post) => (
+                    {reversedLikedPosts.map((post) => (
                         <PostCard key={post.id} post={post} />
                     ))}
                     </div>
@@ -398,10 +407,10 @@ export default function ProfilePage() {
             </TabsContent>
             <TabsContent value="my-comments" className="mt-6">
                  {commentsLoading && <div className="space-y-4"><AnalysisSkeleton /><AnalysisSkeleton /></div>}
-                {!commentsLoading && comments && comments.length === 0 && <p className="text-center text-muted-foreground p-8">You haven't commented on any posts yet.</p>}
-                {!commentsLoading && comments && comments.length > 0 && (
+                {!commentsLoading && reversedComments && reversedComments.length === 0 && <p className="text-center text-muted-foreground p-8">You haven't commented on any posts yet.</p>}
+                {!commentsLoading && reversedComments && reversedComments.length > 0 && (
                     <div className="space-y-4">
-                    {comments.map((comment) => (
+                    {reversedComments.map((comment) => (
                         <CommentCard key={comment.id} comment={comment} />
                     ))}
                     </div>

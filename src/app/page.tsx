@@ -10,11 +10,11 @@ import { AnalysisSkeleton } from "@/components/analysis-skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, Zap, Share2, Copy, MessageSquare, BrainCircuit, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useUser, useFirestore, useCollection, useMemoFirebase, useAuth } from "@/firebase";
-import { addDocumentAndGetId } from "@/firebase/non-blocking-updates";
-import { collection, serverTimestamp, query, orderBy, doc, setDoc } from "firebase/firestore";
+import { useUser, useDatabase, useList, useMemoFirebase } from "@/firebase";
+import { ref, push, serverTimestamp, set, update } from "firebase/database";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PostCard } from "@/components/post-card";
+import { query, orderByChild, limitToLast } from "firebase/database";
 
 function SheSaysLogo() {
   return (
@@ -45,14 +45,14 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   
   const { user } = useUser();
-  const firestore = useFirestore();
+  const db = useDatabase();
 
   const postsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'posts'), orderBy('analysisTimestamp', 'desc'));
-  }, [firestore]);
+    if (!db) return null;
+    return query(ref(db, 'posts'), orderByChild('analysisTimestamp'), limitToLast(25));
+  }, [db]);
 
-  const { data: posts, isLoading: postsLoading } = useCollection(postsQuery);
+  const { data: posts, isLoading: postsLoading } = useList(postsQuery);
 
 
   const handleAnalyze = async (data: FormData) => {
@@ -60,7 +60,7 @@ export default function Home() {
       setError("Please sign in to analyze messages and create a post.");
       return;
     }
-    if (!firestore) {
+    if (!db) {
       setError("Database is not available. Please try again later.");
       return;
     }
@@ -74,9 +74,16 @@ export default function Home() {
       setAnalysis(result);
 
       // Save to public 'posts' collection
-      const postsCollection = collection(firestore, "posts");
+      const postsRef = ref(db, "posts");
+      const newPostRef = push(postsRef);
+      const newPostId = newPostRef.key;
+
+      if (!newPostId) {
+        throw new Error("Could not generate a new post ID.");
+      }
+      
       const newPost = {
-        // id is set below
+        id: newPostId,
         userId: user.uid,
         username: user.displayName || "Anonymous",
         avatarUrl: user.photoURL || "",
@@ -88,17 +95,14 @@ export default function Home() {
         commentCount: 0,
       };
       
-      const newPostId = await addDocumentAndGetId(postsCollection, newPost);
+      const userPostRef = ref(db, `users/${user.uid}/posts/${newPostId}`);
 
-      if (newPostId) {
-        // Now update the post with its own ID
-        const newPostRef = doc(firestore, "posts", newPostId);
-        await setDoc(newPostRef, { id: newPostId }, { merge: true });
+      // Use a multi-path update to save both at once
+      const updates: { [key: string]: any } = {};
+      updates[`/posts/${newPostId}`] = newPost;
+      updates[`/users/${user.uid}/posts/${newPostId}`] = newPost;
 
-        // Save to user's private 'posts' subcollection
-        const userPostRef = doc(firestore, `users/${user.uid}/posts`, newPostId);
-        setDoc(userPostRef, { ...newPost, id: newPostId });
-      }
+      await update(ref(db), updates);
 
 
     } catch (e) {
@@ -108,6 +112,9 @@ export default function Home() {
       setIsLoading(false);
     }
   };
+  
+  // Realtime Database returns items oldest to newest, so we reverse them for display
+  const reversedPosts = useMemo(() => posts ? [...posts].reverse() : [], [posts]);
 
   return (
     <div className="flex min-h-screen flex-col items-center bg-background">
@@ -155,7 +162,7 @@ export default function Home() {
                 <AnalysisSkeleton />
               </>
             )}
-            {posts && posts.map((post) => (
+            {reversedPosts && reversedPosts.map((post) => (
               <PostCard key={post.id} post={post} />
             ))}
           </div>

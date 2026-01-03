@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState } from "react";
@@ -7,8 +6,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, addDoc, serverTimestamp, query, orderBy, runTransaction, doc } from "firebase/firestore";
+import { useUser, useDatabase, useList, useMemoFirebase } from "@/firebase";
+import { ref, push, serverTimestamp, query, orderByChild, runTransaction, increment } from "firebase/database";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from 'date-fns';
 import { useToast } from "@/hooks/use-toast";
@@ -40,28 +39,39 @@ function CommentSkeleton() {
 
 export function CommentSheet({ isOpen, onOpenChange, postId, originalPost }: CommentSheetProps) {
     const { user } = useUser();
-    const firestore = useFirestore();
+    const db = useDatabase();
     const { toast } = useToast();
     const [commentText, setCommentText] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const commentsQuery = useMemoFirebase(() => {
-        if (!firestore || !postId) return null;
-        return query(collection(firestore, `posts/${postId}/comments`), orderBy("createdAt", "desc"));
-    }, [firestore, postId]);
-    const { data: comments, isLoading: commentsLoading } = useCollection(commentsQuery);
+        if (!db || !postId) return null;
+        return query(ref(db, `posts/${postId}/comments`), orderByChild("createdAt"));
+    }, [db, postId]);
+
+    const { data: comments, isLoading: commentsLoading } = useList(commentsQuery);
     
     const handlePostComment = async () => {
-        if (!user || !firestore || !postId) return;
+        if (!user || !db || !postId) return;
         if (!commentText.trim()) return;
 
         setIsSubmitting(true);
 
-        const postRef = doc(firestore, "posts", postId);
-        const commentsColRef = collection(firestore, `posts/${postId}/comments`);
-        const userCommentsColRef = collection(firestore, `users/${user.uid}/comments`);
+        const postRef = ref(db, `posts/${postId}`);
+        const userCommentsRef = ref(db, `users/${user.uid}/comments`);
+        const commentsRef = ref(db, `posts/${postId}/comments`);
+        
+        const newCommentRef = push(commentsRef);
+        const newCommentId = newCommentRef.key;
 
+        if (!newCommentId) {
+            toast({ variant: "destructive", title: "Error", description: "Failed to create comment ID." });
+            setIsSubmitting(false);
+            return;
+        }
+        
         const newCommentData = {
+            id: newCommentId,
             userId: user.uid,
             username: user.displayName || "Anonymous",
             avatarUrl: user.photoURL || "",
@@ -69,35 +79,37 @@ export function CommentSheet({ isOpen, onOpenChange, postId, originalPost }: Com
             createdAt: serverTimestamp(),
             postId: postId,
         };
+
+        const userCommentData = {
+            ...newCommentData,
+            postMessageText: originalPost.messageText,
+        };
         
         try {
-            await runTransaction(firestore, async (transaction) => {
-                const postDoc = await transaction.get(postRef);
-                 if (!postDoc.exists()) {
-                    throw "Post does not exist!";
+            // Update comment count on post
+            await runTransaction(postRef, (post) => {
+                if (post) {
+                    post.commentCount = (post.commentCount || 0) + 1;
                 }
-
-                const newCommentCount = (postDoc.data().commentCount || 0) + 1;
-
-                // 1. Add the new comment to the post's subcollection
-                const newCommentRef = doc(commentsColRef); // Auto-generate ID
-                transaction.set(newCommentRef, newCommentData);
-                
-                // 2. Add a reference to the comment in the user's own comment collection
-                const userCommentRef = doc(userCommentsColRef, newCommentRef.id);
-                transaction.set(userCommentRef, {
-                    ...newCommentData,
-                    postMessageText: originalPost.messageText, // denormalize for easy display
-                });
-
-                // 3. Update the comment count on the post
-                transaction.update(postRef, { commentCount: newCommentCount });
+                return post;
             });
+            
+            // Set the comment data
+            await push(commentsRef, newCommentData);
+            await push(userCommentsRef, userCommentData);
 
 
             setCommentText(""); // Clear the textarea
         } catch (error) {
             console.error("Error posting comment:", error);
+            // Revert the comment count if setting comment fails
+            await runTransaction(postRef, (post) => {
+                if (post) {
+                    post.commentCount = Math.max(0, (post.commentCount || 0) - 1);
+                }
+                return post;
+            });
+
             toast({
                 variant: "destructive",
                 title: "Error",
@@ -136,7 +148,7 @@ export function CommentSheet({ isOpen, onOpenChange, postId, originalPost }: Com
                                         <div className="flex items-baseline gap-2 text-sm">
                                             <p className="font-semibold">{comment.username}</p>
                                             <p className="text-muted-foreground text-xs">
-                                                {comment.createdAt ? formatDistanceToNow(comment.createdAt.toDate(), { addSuffix: true }) : 'just now'}
+                                                {comment.createdAt ? formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true }) : 'just now'}
                                             </p>
                                         </div>
                                         <p className="text-foreground mt-1">{comment.text}</p>

@@ -9,7 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useAuth, useFirestore } from '@/firebase';
+import { useAuth, useDatabase } from '@/firebase';
 import { 
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword, 
@@ -17,10 +17,9 @@ import {
   signInWithPopup,
   updateProfile
 } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { ref, set, serverTimestamp } from 'firebase/database';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 
 function GoogleIcon() {
@@ -47,7 +46,7 @@ function SheSaysSignInLogo() {
         className="text-primary"
       >
         <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
-        <path d="M15.8 9.2a2.5 2.5 0 0 0-3.5 0l-.3.4-.35-.3a2.42 2.42 0 1 0-3.2 3.6l3.6 3.5 3.6-3.5c1.2-1.2 1.1-2.7.2-3.7"></path>
+        <path d="M15.8 9.2a2.5 2.5 0 0 0-3.5 0l-.3.4-.35-.3a2.42 2.42 0 1 0-3.2 3.6l3.6 3.5 3.6-3.5c1.2-1.2 1.1-2.7 .2-3.7"></path>
       </svg>
     </div>
   );
@@ -56,7 +55,7 @@ function SheSaysSignInLogo() {
 export default function SignInPage() {
   const router = useRouter();
   const auth = useAuth();
-  const firestore = useFirestore();
+  const db = useDatabase();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
@@ -64,7 +63,7 @@ export default function SignInPage() {
 
   const handleAuthAction = async (action: 'sign-in' | 'sign-up') => {
     setError(null);
-    if (!auth || !firestore) {
+    if (!auth || !db) {
       setError("Authentication service is not available. Please try again later.");
       return;
     }
@@ -80,21 +79,17 @@ export default function SignInPage() {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
 
-        // Update Firebase Auth profile
         await updateProfile(user, { displayName: username });
 
-        // Create user document in Firestore
-        const userDocRef = doc(firestore, 'users', user.uid);
-        const newUser = {
+        const userRef = ref(db, 'users/' + user.uid);
+        await set(userRef, {
             id: user.uid,
             username: username,
             email: user.email,
             registrationDate: serverTimestamp(),
             avatarUrl: user.photoURL || "",
             bio: ""
-        };
-        // Use non-blocking write
-        setDocumentNonBlocking(userDocRef, newUser, { merge: true });
+        });
       }
       router.push('/profile');
     } catch (err: any) {
@@ -104,7 +99,7 @@ export default function SignInPage() {
 
   const handleGoogleSignIn = async () => {
     setError(null);
-    if (!auth || !firestore) {
+    if (!auth || !db) {
         setError("Authentication service is not available. Please try again later.");
         return;
     }
@@ -113,19 +108,16 @@ export default function SignInPage() {
     try {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
-
-      // Create user document in Firestore on first sign-in
-      const userDocRef = doc(firestore, 'users', user.uid);
-      const newUser = {
+      
+      const userRef = ref(db, 'users/' + user.uid);
+      await set(userRef, {
         id: user.uid,
         username: user.displayName,
         email: user.email,
         registrationDate: serverTimestamp(),
         avatarUrl: user.photoURL || "",
         bio: ""
-      };
-      // Use set with merge to create or update, non-blocking
-      setDocumentNonBlocking(userDocRef, newUser, { merge: true });
+      });
       
       router.push('/profile');
     } catch (err: any) {
